@@ -4,5 +4,38 @@ export default function FeaturedCategories() {
     { name: "Trousers", detail: "Pleated & Tailored", image: "https://lh3.googleusercontent.com/aida/ALJJyrBg0A1Ebkg1N3bE3p-ZnfJZVOfLVzZLfpr56Mka3Dt-Y2SEk_49kU3pRpOzAfIhM3R48itJIOSrT5XeB3r4_BPNAViWwtae0Qq7djXooJl0Y6Ol_YrSfIfbJXzcuY3MvU60Zu2ofVnzWzrg4zInF0aepNt279TtHJJ3SfKYOwv4rMn8Anp3mjuGGJ5ml9jiH0wfrqugq1sjUkf5mqvsk8bv3JO02DRVXligSVDNTzyswVFlgsSm", alt: "Tailored pleated muted olive wool trousers" },
     { name: "Outerwear", detail: "Coats & Overshirts", image: "https://lh3.googleusercontent.com/aida/ALJJyrA_TCcyEhTbbeV2S1ujFItnVKIm-Wsc0bxZAyVmfLks3FMMH4FM_pmhwRDy12cjCnevYXymg-kfATncwzC0qZkL7l6ky69j4H6KATmpplH5gs-Q1bVP5rxQ9nK8iVj-9TC76gPyagXVCrrk-mPvru_01I4kwkP013tVsaKAQNR5GN-0qTn_8inMQDQKZEXIeu9G_xryN8jGIX3nQzO2Vt5Jz6jSRjXnVaR1q_uzWyWY3LAQ6yDZf2cx", alt: "Structured warm sand double-faced wool coat" },
   ];
-  return <section id="collections" className="max-w-[1360px] mx-auto px-6 lg:px-10 py-section"><div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10"><div><span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">Curated Wardrobe</span><h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Featured Categories</h2></div><a href="#new-arrivals" className="font-label text-label-lg uppercase tracking-widest text-light-on-surface border-b border-light-primary pb-0.5 hover:text-olive hover:border-olive transition-colors self-start sm:self-auto">View All Pieces</a></div><div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">{categories.map((category) => <a key={category.name} href="#new-arrivals" className="group relative block aspect-[3/4] bg-light-surface-container-low overflow-hidden"><img src={category.image} alt={category.alt} className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-350" /><div className="absolute inset-x-0 bottom-0 p-5 bg-light-surface-container-lowest/95 border-t border-light-outline-variant flex items-center justify-between"><div><h3 className="font-headline text-headline-sm text-light-on-surface">{category.name}</h3><p className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant mt-1">{category.detail}</p></div><span className="material-symbols-outlined text-light-on-surface text-title-md" aria-hidden="true">arrow_forward</span></div></a>)}</div></section>;
+  return <section id="collections" className="max-w-[1360px] mx-auto px-6 lg:px-10 py-section">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+      <div>
+        <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">
+          Curated Wardrobe
+        </span>
+        <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+          Featured Categories
+        </h2>
+      </div>
+      <a href="#new-arrivals" className="font-label text-label-lg uppercase tracking-widest text-light-on-surface border-b border-light-primary pb-0.5 hover:text-olive hover:border-olive transition-colors self-start sm:self-auto">
+        View All Pieces</a>
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+      {categories.map((category) => <a key={category.name} 
+      href="#new-arrivals" 
+      className="group relative block aspect-[3/4] bg-light-surface-container-low overflow-hidden">
+        <img src={category.image} alt={category.alt} className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-350" />
+        <div className="absolute inset-x-0 bottom-0 p-5 bg-light-surface-container-lowest/95 border-t border-light-outline-variant flex items-center justify-between">
+          <div>
+            <h3 className="font-headline text-headline-sm text-light-on-surface">
+              {category.name}
+            </h3>
+            <p className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant mt-1">
+              {category.detail}
+            </p>
+            </div>
+            <span className="material-symbols-outlined text-light-on-surface text-title-md" aria-hidden="true">
+              arrow_forward
+              </span>
+          </div>
+        </a>)}
+    </div>
+  </section>;
 }
