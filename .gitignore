@@ -7,6 +7,10 @@ frontend/.vercel/
 frontend/.env*
 frontend/*.tsbuildinfo
 frontend/next-env.d.ts
+backend/node_modules/
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 .DS_Store
 *.pem
