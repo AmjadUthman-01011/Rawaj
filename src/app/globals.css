@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-warm-cream: #F6F5F1;
+  --color-charcoal-black: #20211E;
+  --color-olive: #59614D;
+  --color-on-olive: #FFFFFF;
+  --color-olive-tint: #ECF4DA;
+  --color-on-olive-tint: #171E0E;
+  --color-sand: #C9BFA9;
+  --color-on-sand: #201B0D;
+  --color-sand-light: #ECE2CA;
+  --color-on-sand-light: #201B0D;
+  --color-light-primary: #20211E;
+  --color-light-on-primary: #FDFCF8;
+  --color-light-secondary: #59614D;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-tertiary: #C9BFA9;
+  --color-light-on-tertiary: #201B0D;
+  --color-light-surface: #F6F5F1;
+  --color-light-surface-container-lowest: #FDFCF8;
+  --color-light-surface-container-low: #F2F1ED;
+  --color-light-surface-container: #E3E2DF;
+  --color-light-on-surface: #20211E;
+  --color-light-on-surface-variant: #5E5F5C;
+  --color-light-outline: #777774;
+  --color-light-outline-variant: #E3E2DF;
+
+  --font-display: "Playfair", Georgia, serif;
+  --font-headline: "Playfair", Georgia, serif;
+  --font-title: "Poppins", Arial, sans-serif;
+  --font-body: "Poppins", Arial, sans-serif;
+  --font-label: "Poppins", Arial, sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+
+  --text-display-lg: 64px;
+  --text-display-lg-mobile: 32px;
+  --text-display-md: 48px;
+  --text-display-md-mobile: 30px;
+  --text-headline-lg: 36px;
+  --text-headline-lg-mobile: 26px;
+  --text-headline-sm: 24px;
+  --text-title-md: 16px;
+  --text-body-lg: 16px;
+  --text-body-md: 14px;
+  --text-label-lg: 13px;
+  --text-label-sm: 11px;
+  --text-mono-sm: 12px;
+
+  --spacing-gutter-lg: 24px;
+  --spacing-section: 64px;
+  --spacing-section-lg: 96px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+:root { --background: #F6F5F1; --foreground: #20211E; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: "Poppins", Arial, sans-serif; }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
 }
