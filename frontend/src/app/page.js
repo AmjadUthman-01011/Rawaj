@@ -25,8 +25,14 @@ export default function Home() {
         <Hero />
         <FeaturedCategories />
         <section id="new-arrivals" className="max-w-[1360px] mx-auto px-6 lg:px-10 py-section border-t border-light-outline-variant">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10"><div><span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">Just Landed</span><h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">New Arrivals</h2></div><span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04 PIECES</span></div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">{products.map((product) => <ProductCard key={product.name} product={product} onAdd={() => setBagCount((count) => count + 1)} />)}</div>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10"><div>
+            <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">Just Landed</span><h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">New Arrivals</h2></div><span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04 PIECES</span></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+            {products.map((product) => 
+            <ProductCard key={product.name} 
+            product={product} 
+            onAdd={() => setBagCount((count) => count + 1)} />)}
+            </div>
         </section>
         <section id="our-story" className="bg-light-surface-container-low border-y border-light-outline-variant py-section lg:py-section-lg px-6"><div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-6"><span className="font-label text-label-sm uppercase tracking-widest text-olive">Philosophy</span><h2 className="font-display text-display-md-mobile lg:text-display-md text-light-on-surface text-balance">Less, but Better.</h2><p className="font-body text-body-lg text-light-on-surface-variant text-pretty">RAWAJ is built on the belief that a considered wardrobe requires fewer decisions, not more. We focus on enduring silhouettes, natural fibers, and quiet tailoring that age with character across seasons.</p></div></section>
         <StyleAssistant />
