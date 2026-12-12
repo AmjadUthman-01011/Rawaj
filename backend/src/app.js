@@ -2,9 +2,17 @@ const express = require("express");
 const mongoose = require("mongoose");
 const route = require("./routes/index.js");
 const app = express();
+const cors = require("cors");
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
+
+
+app.use(cors({
+  origin: "http://localhost:3000",
+}));
+app.use(express.json());
+
 app.use("/api", route);
 
 app.get("/api/health", (_req, res) => {

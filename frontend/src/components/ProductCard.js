@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-export default function ProductCard({ product, onAdd }) {
+export default function ProductCard({ product, onAdd, detail }) {
   const [added, setAdded] = useState(false);
   function handleAdd() { onAdd(); setAdded(true); window.setTimeout(() => setAdded(false), 1400); }
   return <article className="group flex flex-col h-full bg-light-surface">
@@ -14,7 +14,12 @@ export default function ProductCard({ product, onAdd }) {
         </span>
     </header>
     <p className="font-body text-body-md text-light-on-surface-variant mb-4">{product.description}</p>
-    <footer className="mt-auto">
+    <footer className="mt-auto gap-1 flex flex-col">
+
+      <button type="button" onClick={detail} className={`w-full border border-light-primary 
+      py-2.5 px-4 font-label text-label-lg uppercase tracking-widest transition-colors ${added ? "bg-light-on-surface-variant text-light-on-primary" : "text-light-on-surface hover:bg-light-on-surface-variant hover:text-light-on-primary"}`}>{added ? "Added to Bag" : "Add to Bag"}
+      </button>
+
       <button type="button" onClick={handleAdd} className={`w-full border border-light-primary 
       py-2.5 px-4 font-label text-label-lg uppercase tracking-widest transition-colors ${added ? "bg-light-primary text-light-on-primary" : "text-light-on-surface hover:bg-light-primary hover:text-light-on-primary"}`}>{added ? "Added to Bag" : "Add to Bag"}
       </button>
