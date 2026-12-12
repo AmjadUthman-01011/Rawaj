@@ -1,12 +1,483 @@
 const Product = require("../models/product");
+const slugify = require("slugify");
+const productValidator = require("../utils/validators/productValidator");
+const mongoose = require("mongoose");
 
 async function getAllProducts(_req, res, next) {
+  const results = {
+    data: [],
+    error: null,
+    success: true,
+    message: "Products retrieved successfully",
+    pagination: null
+  };
+
   try {
-    const products = await Product.find({ isActive: true }).lean();
-    return res.status(200).json(products);
+    const page = Number(_req.query.page ?? 1);
+    const limit = Number(_req.query.limit ?? 10);
+
+    // Validate pagination parameters
+    if (
+      !Number.isSafeInteger(page) ||
+      !Number.isSafeInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      results.success = false;
+      results.message = "Invalid pagination parameters";
+
+      return res.status(400).json(results);
+    }
+
+    const skip = (page - 1) * limit;
+
+    const filter = { isActive: true };
+
+    const [products, totalProducts] = await Promise.all([
+      Product.find(filter)
+      .sort({ _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+      Product.countDocuments(filter)
+    ]);
+
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    if (products.length === 0) {
+      results.message = "No products found";
+    }
+
+    results.data = products;
+
+    results.pagination = {
+      currentPage: page,
+      limit,
+      totalProducts,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1
+    };
+
+    return res.status(200).json(results);
+
   } catch (error) {
     return next(error);
   }
 }
 
-module.exports = { getAllProducts };
+async function getProductById(_req, res, next) {
+
+  const results = {
+      data:[],
+      error: null,
+      success: true,
+      message: "Products retrieved successfully"
+    };
+
+  try {
+    const { id } = _req.params;
+    const product = await Product.findOne({ isActive: true, _id: id }).lean();
+
+    if(!product) {
+      results.message = "Product not found";
+      return res.status(404).json(results);
+    }
+
+    results.data = product;
+
+    return res.status(200).json(results);
+
+  } catch (error) {
+    results.error = error.message;
+    results.success = false;
+    return next(error);
+  }
+}
+
+async function getProductsByCategory(_req, res, next) {
+  const results = {
+      data:[],
+      error: null,
+      success: true,
+      message: "Products retrieved successfully",
+      pagination: null
+    };
+
+  try {
+    const page = Number(_req.query.page ?? 1);
+    const limit = Number(_req.query.limit ?? 10);
+
+    // Validate pagination parameters
+    if (
+      !Number.isSafeInteger(page) ||
+      !Number.isSafeInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      results.success = false;
+      results.message = "Invalid pagination parameters";
+
+      return res.status(400).json(results);
+    }
+
+    const skip = (page - 1) * limit;
+    const { category } = _req.params;
+    const filter = { isActive: true, category };
+
+    const [products, totalProducts] = await Promise.all([
+      Product.find(filter)
+        .sort({ _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+
+      Product.countDocuments(filter)
+      ]);
+
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    if (products.length === 0) {
+      results.message = "No products found";
+    }
+
+    results.data = products;
+
+    results.pagination = {
+      currentPage: page,
+      limit,
+      totalProducts,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1
+    };
+
+    return res.status(200).json(results);
+
+  } catch (error) {
+    results.error = error.message;
+    results.success = false;
+    return next(error);
+  }
+}
+
+async function searchProducts(_req, res, next) {
+  const results = {
+      data:[],
+      error: null,
+      success: true,
+      message: "Products retrieved successfully",
+      pagination: null
+    };
+
+  try {
+    const page = Number(_req.query.page ?? 1);
+    const limit = Number(_req.query.limit ?? 10);
+
+    // Validate pagination parameters
+    if (
+      !Number.isSafeInteger(page) ||
+      !Number.isSafeInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      results.success = false;
+      results.message = "Invalid pagination parameters";
+
+      return res.status(400).json(results);
+    }
+
+    const skip = (page - 1) * limit;
+    const { search } = _req.query;
+
+    const filter = { isActive: true };
+
+    if (typeof search === "string" && search.trim()) {
+      const keyword = search.trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    
+      filter.$or = [
+        { name: { $regex: keyword, $options: "i" } },
+        { description: { $regex: keyword, $options: "i" } }
+      ];
+    }
+
+    const [products, totalProducts] = await Promise.all([
+      Product.find(filter)
+        .sort({ _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+
+      Product.countDocuments(filter)
+      ]);
+
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    if (products.length === 0) {
+      results.message = "No products found";
+    }
+
+    results.data = products;
+
+    results.pagination = {
+      currentPage: page,
+      limit,
+      totalProducts,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1
+    };
+
+    return res.status(200).json(results);
+
+  } catch (error) {
+    results.error = error.message;
+    results.success = false;
+    return next(error);
+  }
+}
+
+async function createProduct(_req, res, next) {
+  const results = {
+    data: null,
+    error: null,
+    success: true,
+    message: "Product created successfully"
+  };
+
+  try {
+    const data = _req.body?.data;
+    //console.log("Received product data:", data);
+    //return;
+    // Validate product fields
+    const validationResults =
+      productValidator.validateProductFields(data);
+
+    if (! validationResults.success) {
+      results.success = false;
+      results.message = "Invalid product fields";
+      results.error = validationResults.error;
+
+      return res.status(400).json(results);
+    }
+
+    // Generate slug
+    const slug = slugify(data.name, {
+      lower: true,
+      strict: true,
+      trim: true
+    });
+
+    if (!slug) {
+      results.success = false;
+      results.message = "Invalid product slug";
+
+      return res.status(400).json(results);
+    }
+
+    // Create product
+    const newProduct = new Product({
+      name: data.name,
+      slug,
+      description: data.description,
+      price: data.price,
+      category: data.category,
+      images: data.images,
+      variants: data.variants,
+      isFeatured: data.isFeatured,
+      isActive: data.isActive
+    });
+
+    results.data = await newProduct.save();
+
+    return res.status(201).json(results);
+
+  } catch (error) {
+    if (error.code === 11000) {
+      results.success = false;
+      results.message = "Product slug already exists";
+
+      return res.status(409).json(results);
+    }
+
+    if (error.name === "ValidationError") {
+      results.success = false;
+      results.message = "Product validation failed";
+      results.error = error.message;
+
+      return res.status(400).json(results);
+    }
+
+    return next(error);
+  }
+}
+  
+async function updateProduct(_req, res, next) {
+  const results = {
+    data: null,
+    error: null,
+    success: true,
+    message: "Product updated successfully"
+  };
+
+  try {
+    const { id } = _req.params;
+    const data = _req.body?.data;
+
+    // Validate product ID
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      results.success = false;
+      results.message = "Invalid product ID";
+      results.error = {
+        id: "Invalid MongoDB ObjectId"
+      };
+
+      return res.status(400).json(results);
+    }
+
+    // Validate product fields
+    const validationResults =
+      productValidator.validateProductFields(data);
+
+    if (!validationResults.success) {
+      results.success = false;
+      results.message = "Invalid product fields";
+      results.error = validationResults.error;
+
+      return res.status(400).json(results);
+    }
+
+    // Generate slug
+    const slug = slugify(data.name, {
+      lower: true,
+      strict: true,
+      trim: true
+    });
+
+    if (!slug) {
+      results.success = false;
+      results.message = "Invalid product slug";
+      results.error = {
+        name: "Product name must generate a valid slug"
+      };
+
+      return res.status(400).json(results);
+    }
+
+    // Allowed update fields
+    const updateFields = {
+      name: data.name,
+      slug,
+      description: data.description,
+      price: data.price,
+      category: data.category
+    };
+
+    // Update optional fields only when provided
+    const optionalFields = [
+      "images",
+      "variants",
+      "isFeatured",
+      "isActive"
+    ];
+
+    for (const field of optionalFields) {
+      if (data[field] !== undefined) {
+        updateFields[field] = data[field];
+      }
+    }
+
+    // Find and update product
+    const updatedProduct = await Product.findByIdAndUpdate(
+      id,
+      { $set: updateFields },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!updatedProduct) {
+      results.success = false;
+      results.message = "Product not found";
+
+      return res.status(404).json(results);
+    }
+
+    results.data = updatedProduct;
+
+    return res.status(200).json(results);
+
+  } catch (error) {
+    if (error.code === 11000) {
+      results.success = false;
+      results.message = "Product slug already exists";
+      results.error = {
+        name: "A product with this slug already exists"
+      };
+
+      return res.status(409).json(results);
+    }
+
+    if (error.name === "ValidationError") {
+      results.success = false;
+      results.message = "Product validation failed";
+      results.error = error.message;
+
+      return res.status(400).json(results);
+    }
+
+    return next(error);
+  }
+}
+
+async function deleteProduct(_req, res, next) {
+  const results = {
+    data: null,
+    error: null,
+    success: true,
+    message: "Product deleted successfully"
+  };
+
+  try {
+    const { id } = _req.params;
+    // Validate product ID
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      results.success = false;
+      results.message = "Invalid product ID";
+      results.error = {
+        id: "Invalid MongoDB ObjectId"
+      };
+      
+      return res.status(400).json(results);
+    }
+    
+    const deletedProduct = await Product.findByIdAndDelete(id);
+
+    if (!deletedProduct) {
+      results.success = false;
+      results.message = "Product not found";
+
+      return res.status(404).json(results);
+    }
+
+    results.data = deletedProduct;
+
+    return res.status(200).json(results);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { getAllProducts, 
+                    getProductById, 
+                    getProductsByCategory, 
+                    searchProducts, 
+                    createProduct, 
+                    updateProduct, 
+                    deleteProduct };
