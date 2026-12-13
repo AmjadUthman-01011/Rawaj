@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 
-export default function Header({ bagCount }) {
+export default function Header({ bagCount, activeIndex }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const links = [["Home", "#"], ["Shop", "#new-arrivals"], ["Collections", "#collections"], ["Our Story", "#our-story"]];
+  const links = [["Home", "/"], ["Shop", "/shop"], ["Collections", "/collections"], ["Our Story", "/our-story"]];
   return (<>
   <div className="bg-charcoal-black text-light-on-primary py-2.5 px-4 text-center">
   <p className="font-label text-label-sm uppercase tracking-widest">
@@ -27,7 +27,7 @@ export default function Header({ bagCount }) {
     </div>
     <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-10">
       {links.map(([label, href], index) => 
-      <a key={label} href={href} className={`font-label text-label-lg uppercase tracking-widest ${index === 0 ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
+      <a key={label} href={href} className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
         {label}</a>)}
     </nav>
     <div className="flex items-center gap-2">

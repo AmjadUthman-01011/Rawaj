@@ -27,37 +27,36 @@ async function startServer() {
 
   try {
     await connectToDatabase(process.env.MONGODB_URI);
-
-    const server = app.listen(port, () => {
-      console.log(`API server listening on port ${port}`);
-    });
-
-    let shuttingDown = false;
-    function shutdown(signal) {
-      if (shuttingDown) return;
-      shuttingDown = true;
-      console.log(`${signal} received; closing server`);
-      server.close(async (error) => {
-        if (error) {
-          console.error("Failed to close the HTTP server", error);
-          process.exitCode = 1;
-        }
-
-        try {
-          await require("mongoose").disconnect();
-        } catch (disconnectError) {
-          console.error("Failed to close the MongoDB connection", disconnectError);
-          process.exitCode = 1;
-        }
-      });
-    }
-
-    process.once("SIGINT", () => shutdown("SIGINT"));
-    process.once("SIGTERM", () => shutdown("SIGTERM"));
   } catch (error) {
     logStartupError(error);
-    process.exitCode = 1;
   }
+
+  const server = app.listen(port, () => {
+    console.log(`API server listening on port ${port}`);
+  });
+
+  let shuttingDown = false;
+  function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`${signal} received; closing server`);
+    server.close(async (error) => {
+      if (error) {
+        console.error("Failed to close the HTTP server", error);
+        process.exitCode = 1;
+      }
+
+      try {
+        await require("mongoose").disconnect();
+      } catch (disconnectError) {
+        console.error("Failed to close the MongoDB connection", disconnectError);
+        process.exitCode = 1;
+      }
+    });
+  }
+
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 if (require.main === module) {

@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# RAWAJ Frontend
 
-## Getting Started
+The RAWAJ storefront is a Next.js App Router application. It presents the
+menswear catalog and categories using the Express API.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Start the backend and connect it to MongoDB. See [`../backend/README.md`](../backend/README.md)
+   for backend setup.
+2. From this directory, install dependencies and create `.env.local` with the
+   backend API URL:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:4000/api
+   ```
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+3. Start the frontend:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```sh
+   npm install
+   npm run dev
+   ```
 
-## Learn More
+4. Open [http://localhost:3000](http://localhost:3000).
 
-To learn more about Next.js, take a look at the following resources:
+The API base URL should include `/api`. Restart the frontend after changing
+`.env.local`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Useful commands:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create a production build |
+| `npm start` | Serve a production build |
 
-## Deploy on Vercel
+## Pages and displayed data
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Route | Page contents and data |
+| --- | --- |
+| `/` | Home hero and brand content; up to 10 new-arrival products from `GET /api/products?page=1&limit=10`; up to 10 featured categories from `GET /api/categories/featured?page=1&limit=10`; style-assistant demo and newsletter form. The “04 PIECES” heading is currently static. |
+| `/shop` | All active categories from `GET /api/categories?page={page}&limit=100`. Cards display each category’s name, image, and description, with pagination when needed. Selecting a category opens its product listing. |
+| `/collections` | All active products from `GET /api/products?page={page}&limit=100`. Product cards display the product name, price, description, and first image, with pagination when needed. |
+| `/productCategory/[category]` | Category products from `GET /api/products/category/:category?page={page}&limit=100`, plus category name and description from `GET /api/categories/:id`. The category route value is the category’s MongoDB ID. |
+| `/products/[id]` | A single active product from `GET /api/products/:id`: category, name, price, description, image gallery, and available color/size variants and stock. |
+| `/cart` | Placeholder; no cart contents are currently displayed. |
+| `/about` | Placeholder; no about-page content is currently displayed. |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Product and category endpoints return paginated results. The backend accepts a
+maximum page size of 100. Product “Add to Bag” buttons currently update a
+page-local count; cart contents are not persisted or shared between pages.
+
+The header’s “Our Story” link points to `/our-story`, which does not currently
+have a matching route.
+
+## Data source
+
+The frontend uses `NEXT_PUBLIC_API_URL` as the Axios base URL. Product and
+category data are loaded from the backend API; static editorial copy, the
+homepage hero, style-assistant recommendation, and newsletter confirmation are
+presentational demo content.

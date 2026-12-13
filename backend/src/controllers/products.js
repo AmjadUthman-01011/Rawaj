@@ -79,6 +79,17 @@ async function getProductById(_req, res, next) {
 
   try {
     const { id } = _req.params;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      results.success = false;
+      results.message = "Invalid product ID";
+      results.error = {
+        id: "Invalid MongoDB ObjectId"
+      };
+
+      return res.status(400).json(results);
+    }
+
     const product = await Product.findOne({ isActive: true, _id: id }).lean();
 
     if(!product) {
