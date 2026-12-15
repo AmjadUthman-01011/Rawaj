@@ -21,7 +21,7 @@ export default function Header({ bagCount, activeIndex, bagActive = false }) {
   menu
   </span>
   </button>
-  <a href="#" className="font-display text-headline-sm tracking-widest text-light-on-surface uppercase">
+  <a href="/" className="font-display text-headline-sm tracking-widest text-light-on-surface uppercase">
     RAWAJ
     </a>
     </div>
@@ -39,9 +39,9 @@ export default function Header({ bagCount, activeIndex, bagActive = false }) {
         </span>
       </button>
       <button type="button" aria-label="Shopping bag" className={`relative inline-flex items-center justify-center w-10 h-10 ${bagActive ? "text-olive" : "text-light-on-surface hover:text-olive"}`}>
-        <span className="material-symbols-outlined text-title-md">
+        <a href="/cart" className="material-symbols-outlined text-title-md">
           shopping_bag
-          </span>
+          </a>
           <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-4 text-center tabular-nums">
             {bagCount}
             </span>
