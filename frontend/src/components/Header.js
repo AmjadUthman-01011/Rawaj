@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export default function Header({ bagCount, activeIndex }) {
+export default function Header({ bagCount, activeIndex, bagActive = false }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const links = [["Home", "/"], ["Shop", "/shop"], ["Collections", "/collections"], ["Our Story", "/our-story"]];
@@ -38,7 +38,7 @@ export default function Header({ bagCount, activeIndex }) {
           search
         </span>
       </button>
-      <button type="button" aria-label="Shopping bag" className="relative inline-flex items-center justify-center w-10 h-10 text-light-on-surface hover:text-olive">
+      <button type="button" aria-label="Shopping bag" className={`relative inline-flex items-center justify-center w-10 h-10 ${bagActive ? "text-olive" : "text-light-on-surface hover:text-olive"}`}>
         <span className="material-symbols-outlined text-title-md">
           shopping_bag
           </span>
