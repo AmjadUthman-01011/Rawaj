@@ -47,6 +47,22 @@ Useful commands:
 | `/cart` | Placeholder; no cart contents are currently displayed. |
 | `/about` | Placeholder; no about-page content is currently displayed. |
 
+### Category product data flow
+
+The route contains a category MongoDB ID. The page resolves that ID to the
+category, then uses its slug to fetch matching products; the category name is
+for display.
+
+```mermaid
+flowchart TD
+    A["/productCategory/:category (category ID)"] --> B["GET /categories/:id"]
+    B --> C["Category: name = Fashion<br/>slug = fashion"]
+    C --> D["GET /products/category/:slug"]
+    D --> E["Backend filters products by category slug"]
+    E --> F["setProducts(response.data)"]
+    F --> G["Render products in the category grid"]
+```
+
 Product and category endpoints return paginated results. The backend accepts a
 maximum page size of 100. Product “Add to Bag” buttons currently update a
 page-local count; cart contents are not persisted or shared between pages.

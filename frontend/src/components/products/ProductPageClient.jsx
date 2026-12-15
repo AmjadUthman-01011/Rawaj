@@ -24,6 +24,7 @@ export default function ProductPageClient({ id }) {
 
       try {
         const result = await getProductById(id);
+        console.log("ProductPageClient fetchProduct result:", result);
         if (!result.success || !result.data || Array.isArray(result.data)) {
           throw new Error(result.message || "Unable to load this product.");
         }

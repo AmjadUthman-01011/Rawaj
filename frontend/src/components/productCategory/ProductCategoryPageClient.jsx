@@ -26,8 +26,8 @@ export default function ProductCategoryPageClient({ categoryId }) {
     async function fetchCategoryProducts() {
       try {
         const categoryResult = await getCategoryById(categoryId);
-        const productResult = await getProductsByCategory(categoryResult.data.name, page, PAGE_SIZE);
-
+        const productResult = await getProductsByCategory(categoryResult.data.slug, page, PAGE_SIZE);
+        console.log("ProductCategoryPageClient fetchCategoryProducts categoryResult:", categoryResult);
         if (
           !categoryResult.success ||
           !categoryResult.data ||
