@@ -3,7 +3,8 @@ const Product = require("../models/product");
 const slugify = require("slugify");
 const categoryValidator = require("../utils/validators/categoryValidator");
 const mongoose = require("mongoose");
-
+const path = require("path");
+const formatResponse = require("../utils/helper/formatProduct");
 // Standard response structure
 function createResponse(message, data = null) {
   return {
@@ -96,12 +97,13 @@ async function paginateCategories(req, res, filter) {
   ]);
 
   const totalPages = Math.ceil(totalCategories / limit);
+  const formatCategories = categories.map(category => formatResponse(category));
 
   const results = createResponse(
     categories.length
       ? "Categories retrieved successfully"
       : "No categories found",
-    categories
+     formatCategories
   );
 
   results.pagination = {
@@ -201,11 +203,11 @@ async function getCategoryById(req, res, next) {
     if (!category) {
       return sendError(res, 404, "Category not found");
     }
-
+    const formatCategory = formatResponse(category);
     return res.status(200).json(
       createResponse(
         "Category retrieved successfully",
-        category
+        formatCategory
       )
     );
   } catch (error) {
@@ -226,11 +228,11 @@ async function getCategoryBySlug(req, res, next) {
     if (!category) {
       return sendError(res, 404, "Category not found");
     }
-
+    const formatCategory = formatResponse(category);
     return res.status(200).json(
       createResponse(
         "Category retrieved successfully",
-        category
+        formatCategory
       )
     );
   } catch (error) {
@@ -528,6 +530,69 @@ async function deleteCategory(req, res, next) {
   }
 }
 
+async function uploadCategoryImage(_req, res, next) {
+    const results = {
+        data: null,
+        error: null,
+        success: true,
+        message: "Category image uploaded successfully"
+    };
+
+    try {
+        const { id } = _req.params;
+        const { files } = _req.files;
+        
+        // Validate category ID
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            results.success = false;
+            results.message = "Invalid category ID";
+            results.error = {
+                id: "Invalid MongoDB ObjectId"
+            };
+
+            return res.status(400).json(results);
+        }
+
+        // Validate file existence
+        if (!files) {
+            results.success = false;
+            results.message = "No files uploaded";
+            results.error = {
+                files: "No files were uploaded"
+            };
+            
+            return res.status(400).json(results);
+        }
+
+        // Find category
+        const category = await Category.findById(id);
+        if (!category) {
+            results.success = false;
+            results.message = "Category not found";
+            return res.status(404).json(results);
+        }
+
+        // Save files and update category image      
+        const uploadPath = path.join(__dirname, `../../uploads/categories/${id}/`, files.name);
+        await files.mv(uploadPath);
+        const imageUrl =  `uploads/categories/${id}/${files.name}`;
+        
+        // Update category image
+        category.image = imageUrl;
+        await category.save();
+
+        results.success = true;
+        results.message = "Category image uploaded successfully";
+        return res.status(200).json(results);
+
+    } catch (error) {
+        console.error("Error uploading category images:", error);
+        results.success = false;
+        results.message = "Failed to upload category images";
+        return res.status(500).json(results);
+    }
+};
+
 module.exports = {
   getAllCategories,
   getCategoryById,
@@ -538,5 +603,6 @@ module.exports = {
   searchCategories,
   createCategory,
   updateCategory,
-  deleteCategory
+  deleteCategory,
+  uploadCategoryImage
 };

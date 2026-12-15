@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const route = require("./routes/index.js");
 const app = express();
 const cors = require("cors");
+const path = require("path");
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
@@ -13,6 +14,10 @@ app.use(cors({
 }));
 
 app.use("/api", route);
+
+app.use("/uploads", express.static(
+    path.join(__dirname, "../uploads")
+));
 
 app.get("/api/health", (_req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;

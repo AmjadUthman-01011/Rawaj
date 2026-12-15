@@ -1,7 +1,9 @@
 const Product = require("../models/product");
 const slugify = require("slugify");
 const productValidator = require("../utils/validators/productValidator");
+const formatProductData = require("../utils/helper/formatProduct");
 const mongoose = require("mongoose");
+const path = require("path");
 
 async function getAllProducts(_req, res, next) {
   const results = {
@@ -50,7 +52,8 @@ async function getAllProducts(_req, res, next) {
       results.message = "No products found";
     }
 
-    results.data = products;
+    const formattedProducts = products.map(formatProductData);
+    results.data = formattedProducts;
 
     results.pagination = {
       currentPage: page,
@@ -96,8 +99,8 @@ async function getProductById(_req, res, next) {
       results.message = "Product not found";
       return res.status(404).json(results);
     }
-
-    results.data = product;
+    const formattedProduct = formatProductData(product);
+    results.data = formattedProduct;
 
     return res.status(200).json(results);
 
@@ -154,8 +157,8 @@ async function getProductsByCategory(_req, res, next) {
     if (products.length === 0) {
       results.message = "No products found";
     }
-
-    results.data = products;
+    const formattedProducts = products.map(formatProductData);
+    results.data = formattedProducts;
 
     results.pagination = {
       currentPage: page,
@@ -233,7 +236,8 @@ async function searchProducts(_req, res, next) {
       results.message = "No products found";
     }
 
-    results.data = products;
+    const formattedProducts = products.map(formatProductData);
+    results.data = formattedProducts;
 
     results.pagination = {
       currentPage: page,
@@ -485,10 +489,74 @@ async function deleteProduct(_req, res, next) {
   }
 }
 
+async function uploadProductImage(_req, res, next) {
+    const results = {
+        data: null,
+        error: null,
+        success: true,
+        message: "Product image uploaded successfully"
+    };
+
+    try {
+        const { id } = _req.params;
+        const { files } = _req.files;
+        
+        // Validate product ID
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            results.success = false;
+            results.message = "Invalid product ID";
+            results.error = {
+                id: "Invalid MongoDB ObjectId"
+            };
+
+            return res.status(400).json(results);
+        }
+
+        // Validate file existence
+        if (!files) {
+            results.success = false;
+            results.message = "No files uploaded";
+            results.error = {
+                files: "No files were uploaded"
+            };
+            
+            return res.status(400).json(results);
+        }
+
+        // Find product
+        const product = await Product.findById(id);
+        if (!product) {
+            results.success = false;
+            results.message = "Product not found";
+            return res.status(404).json(results);
+        }
+
+        // Save files and update product images      
+        const uploadPath = path.join(__dirname, `../../uploads/products/${id}/`, files.name);
+        await files.mv(uploadPath);
+        const imageUrl =  `uploads/products/${id}/${files.name}`;
+        
+        // Update product images
+        product.images = [...product.images, imageUrl];
+        await product.save();
+
+        results.success = true;
+        results.message = "Product images uploaded successfully";
+        return res.status(200).json(results);
+
+    } catch (error) {
+        console.error("Error uploading product images:", error);
+        results.success = false;
+        results.message = "Failed to upload product images";
+        return res.status(500).json(results);
+    }
+};
+
 module.exports = { getAllProducts, 
                     getProductById, 
                     getProductsByCategory, 
                     searchProducts, 
                     createProduct, 
                     updateProduct, 
-                    deleteProduct };
+                    deleteProduct,
+                    uploadProductImage };
