@@ -1,7 +1,13 @@
 "use client";
 import { useState } from "react";
+import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
 
-export default function Header({ bagCount, activeIndex, bagActive = false }) {
+export default function Header({activeIndex, bagActive = false }) {
+  const { role, user, logout } = useAuth();
+  const { count } = useCart();
+
+  
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const links = [["Home", "/"], ["Shop", "/shop"], ["Collections", "/collections"], ["Our Story", "/our-story"]];
@@ -29,6 +35,23 @@ export default function Header({ bagCount, activeIndex, bagActive = false }) {
       {links.map(([label, href], index) => 
       <a key={label} href={href} className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
         {label}</a>)}
+        {role === "guest" && <a href="/sign-in" className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>Sign in</a>}
+          {(role === "user" || role === "admin") && (
+            <>
+              <span>{user.name}</span>
+              <a href="/account/orders" className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
+                My orders
+              </a>
+              {role === "admin" && (
+                <a href="/admin" className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
+                  Admin
+                </a>
+              )}
+              <button onClick={logout} className="font-label text-label-lg uppercase tracking-widest text-light-on-surface-variant hover:text-light-on-surface">
+                Sign out
+              </button>
+            </>
+          )}
     </nav>
     <div className="flex items-center gap-2">
       <button type="button" 
@@ -43,7 +66,7 @@ export default function Header({ bagCount, activeIndex, bagActive = false }) {
           shopping_bag
           </a>
           <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-4 text-center tabular-nums">
-            {bagCount}
+            {count}
             </span>
             </button>
           </div>

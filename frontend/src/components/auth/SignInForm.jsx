@@ -2,16 +2,32 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { useRouter } from "next/navigation";
+import { getErrorMessage } from "../../api/errors";
 
 export default function SignInForm() {
+  const { login } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    setFeedback("Sign-in is not connected yet.");
-  }
+    setSubmitting(true);
+    setFeedback("");
+    try {
+      const user = await login({ email, password });
+      router.push(user.role === "admin" ? "/admin" : "/");
+    } catch (error) {
+      setFeedback(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+}
 
   function handleForgotPassword() {
     setFeedback(
@@ -74,6 +90,8 @@ export default function SignInForm() {
               id="signin-password"
               type={passwordVisible ? "text" : "password"}
               required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
               placeholder="Enter your password"
               className="w-full bg-light-surface border border-light-outline-variant pl-4 pr-12 py-3 rounded-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0 focus:outline-none"
@@ -104,6 +122,7 @@ export default function SignInForm() {
 
         <button
           type="submit"
+          disabled={submitting}
           className="w-full inline-flex items-center justify-center bg-light-primary text-light-on-primary px-8 py-3.5 rounded-none font-label text-label-lg uppercase tracking-widest hover:bg-olive transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
         >
           Sign In

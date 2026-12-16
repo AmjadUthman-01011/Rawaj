@@ -7,6 +7,7 @@ import Footer from "../Footer";
 import Header from "../Header";
 import ProductGallery from "./ProductGallery";
 import ProductPurchasePanel from "./ProductPurchasePanel";
+import { useCart } from "../../context/CartContext";
 
 export default function ProductPageClient({ id }) {
   const [product, setProduct] = useState(null);

@@ -2,15 +2,33 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { useRouter } from "next/navigation";
+import { getErrorMessage } from "../../api/errors";
 
 export default function SignUpForm() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const { register } = useAuth();
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    setFeedback("Account creation is not connected yet.");
-  }
+    async function handleSubmit(event) {
+      event.preventDefault();
+      setSubmitting(true);
+      setFeedback("");
+      try {
+        const user = await register({ email, password,name });
+        router.push(user.role === "admin" ? "/admin" : "/");
+      } catch (error) {
+        setFeedback(getErrorMessage(error));
+      } finally {
+        setSubmitting(false);
+      }
+}
 
   function handleSocialSignUp(provider) {
     setFeedback(`${provider} sign-up is not connected yet.`);
@@ -32,35 +50,23 @@ export default function SignUpForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        
           <label htmlFor="signup-first-name" className="flex flex-col gap-2">
-            <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant">
-              First Name
+            <span className="w-full font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant">
+              Name
             </span>
             <input
-              id="signup-first-name"
+              id="signup-name"
               type="text"
               required
-              autoComplete="given-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
               placeholder="Karim"
               className="w-full bg-light-surface border border-light-outline-variant px-4 py-3 rounded-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0 focus:outline-none"
             />
           </label>
-
-          <label htmlFor="signup-last-name" className="flex flex-col gap-2">
-            <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant">
-              Last Name
-            </span>
-            <input
-              id="signup-last-name"
-              type="text"
-              required
-              autoComplete="family-name"
-              placeholder="Mansour"
-              className="w-full bg-light-surface border border-light-outline-variant px-4 py-3 rounded-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0 focus:outline-none"
-            />
-          </label>
-        </div>
+        
 
         <label htmlFor="signup-email" className="flex flex-col gap-2">
           <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant">
@@ -70,6 +76,8 @@ export default function SignUpForm() {
             id="signup-email"
             type="email"
             required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             placeholder="you@domain.com"
             className="w-full bg-light-surface border border-light-outline-variant px-4 py-3 rounded-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0 focus:outline-none"
@@ -88,6 +96,8 @@ export default function SignUpForm() {
               id="signup-password"
               type={passwordVisible ? "text" : "password"}
               required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               minLength={8}
               autoComplete="new-password"
               placeholder="Create a password"
@@ -123,6 +133,7 @@ export default function SignUpForm() {
         </label>
 
         <button
+          disabled={submitting}
           type="submit"
           className="w-full inline-flex items-center justify-center bg-light-primary text-light-on-primary px-8 py-3.5 rounded-none font-label text-label-lg uppercase tracking-widest hover:bg-olive transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
         >
