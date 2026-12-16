@@ -1,40 +1,131 @@
 const express = require("express");
 const mongoose = require("mongoose");
-const route = require("./routes/index.js");
-const app = express();
+const helmet = require("helmet");
+const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const path = require("path");
 
+const route = require("./routes/index.js");
+const { globalLimiter } = require("./middlewares/auth/rateLimiters.js");
+
+const app = express();
+
 app.disable("x-powered-by");
+
+// Proxy configuration
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
+
+// Security headers
+app.use(
+  helmet({
+    crossOriginResourcePolicy: {
+      policy: "cross-origin"
+    }
+  })
+);
+
+// CORS configuration
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:3000",
+    credentials: true,
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS"
+    ],
+    allowedHeaders: ["Content-Type", "Authorization"]
+  })
+);
+
+// Body parsing
 app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
 
+// Cookie parsing
+app.use(cookieParser());
 
-app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:3000",
-}));
+// Static files
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "../uploads"))
+);
 
-app.use("/api", route);
-
-app.use("/uploads", express.static(
-    path.join(__dirname, "../uploads")
-));
-
+// Health check
 app.get("/api/health", (_req, res) => {
-  const databaseConnected = mongoose.connection.readyState === 1;
+  const databaseConnected =
+    mongoose.connection.readyState === 1;
 
-  res.status(databaseConnected ? 200 : 503).json({
+  return res.status(databaseConnected ? 200 : 503).json({
     status: databaseConnected ? "ok" : "unavailable",
-    database: databaseConnected ? "connected" : "disconnected",
+    database: databaseConnected
+      ? "connected"
+      : "disconnected"
   });
 });
 
+// API routes
+app.use("/api", globalLimiter, route);
+
+// Route not found
 app.use((_req, res) => {
-  res.status(404).json({ error: "Route not found" });
+  return res.status(404).json({
+    data: null,
+    error: null,
+    success: false,
+    message: "Route not found"
+  });
 });
 
-app.use((err, _req, res, _next) => {
-  console.error("Request failed", err);
-  res.status(500).json({ error: "Internal server error" });
+// Global error handler
+app.use((err, _req, res, next) => {
+  console.error("Request failed:", err.stack || err);
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  let status = 500;
+  let message = "Internal server error";
+  let error = null;
+
+  if (err.type === "entity.parse.failed") {
+    status = 400;
+    message = "Malformed JSON body";
+  } else if (err.type === "entity.too.large") {
+    status = 413;
+    message = "Request body too large";
+  } else if (err.name === "ValidationError") {
+    status = 400;
+    message = "Validation failed";
+
+    error = Object.fromEntries(
+      Object.entries(err.errors).map(([field, value]) => [
+        field,
+        value.message
+      ])
+    );
+  } else if (err.name === "CastError") {
+    status = 400;
+    message = "Invalid field value";
+  } else if (err.code === 11000) {
+    status = 409;
+    message = "Resource already exists";
+  } else if (process.env.NODE_ENV === "development") {
+    error = err.message;
+  }
+
+  return res.status(status).json({
+    data: null,
+    error,
+    success: false,
+    message
+  });
 });
 
 module.exports = app;
