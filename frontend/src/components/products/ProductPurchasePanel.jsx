@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function ProductPurchasePanel({ product, addItem }) {
+export default function ProductPurchasePanel({ product, addItem, isAdding }) {
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const colors = [...new Set(variants.map((variant) => variant.color).filter(Boolean))];
   const [selectedColor, setSelectedColor] = useState(colors[0] || "");
@@ -25,9 +25,9 @@ export default function ProductPurchasePanel({ product, addItem }) {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,
-  }).format(Number(product.price) || 0);
+  }).format(Number(selectedVariant?.price ?? product.price) || 0);
 
-  function addToBag() {
+  async function addToBag() {
     if (variants.length > 0 && !selectedVariant) {
       setNotice("Please select a size before adding this item to your bag.");
       return;
@@ -36,15 +36,20 @@ export default function ProductPurchasePanel({ product, addItem }) {
       setNotice("This size is currently out of stock.");
       return;
     }
-    addItem({
-      productId: product._id,
-      name: product.name,
-      price: product.price,
-      image: product.images?.[0],
-      size: selectedSize,
-      color: selectedColor,
-    });
-    setNotice("Added to your bag.");
+    if (!selectedVariant && product.stock < 1) {
+      setNotice("This item is currently out of stock.");
+      return;
+    }
+    setNotice("Adding to your bag...");
+    try {
+      await addItem({
+        productId: product._id,
+        variantId: selectedVariant?._id,
+      });
+      setNotice("Added to your bag.");
+    } catch (error) {
+      setNotice(error.response?.data?.message || "Unable to add this item.");
+    }
   }
 
   return (
@@ -137,6 +142,8 @@ export default function ProductPurchasePanel({ product, addItem }) {
       <button
         type="button"
         onClick={addToBag}
+        disabled={isAdding || (!variants.length && product.stock < 1)}
+        aria-disabled={isAdding || (!variants.length && product.stock < 1)}
         className="w-full bg-light-primary py-4 px-6 font-label text-label-lg uppercase tracking-widest text-light-on-primary transition-colors hover:bg-olive"
       >
         Add to Bag

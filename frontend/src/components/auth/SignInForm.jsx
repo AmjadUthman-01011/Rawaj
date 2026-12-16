@@ -5,12 +5,14 @@ import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useRouter } from "next/navigation";
 import { getErrorMessage } from "../../api/errors";
+import { forgotPassword } from "../../api/auth";
 
 export default function SignInForm() {
   const { login } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -20,7 +22,7 @@ export default function SignInForm() {
     setSubmitting(true);
     setFeedback("");
     try {
-      const user = await login({ email, password });
+      const user = await login({ email, password, rememberMe });
       router.push(user.role === "admin" ? "/admin" : "/");
     } catch (error) {
       setFeedback(getErrorMessage(error));
@@ -29,12 +31,22 @@ export default function SignInForm() {
     }
 }
 
-  function handleForgotPassword() {
-    setFeedback(
-      email.trim()
-        ? "Password reset is not connected yet."
-        : "Enter your email address above to continue."
-    );
+  async function handleForgotPassword() {
+    if (!email.trim()) {
+      setFeedback("Enter your email address above to continue.");
+      return;
+    }
+
+    setSubmitting(true);
+    setFeedback("");
+    try {
+      const result = await forgotPassword(email.trim());
+      setFeedback(result.message);
+    } catch (error) {
+      setFeedback(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -79,6 +91,7 @@ export default function SignInForm() {
             </label>
             <button
               type="button"
+              disabled={submitting}
               onClick={handleForgotPassword}
               className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant hover:text-light-on-surface border-b border-light-outline-variant hover:border-light-primary transition-colors"
             >
@@ -113,6 +126,8 @@ export default function SignInForm() {
         <label className="inline-flex items-center gap-3 cursor-pointer">
           <input
             type="checkbox"
+            checked={rememberMe}
+            onChange={(event) => setRememberMe(event.target.checked)}
             className="w-4 h-4 rounded-none border-light-outline-variant text-light-primary focus:ring-light-primary"
           />
           <span className="font-body text-body-md text-light-on-surface-variant">

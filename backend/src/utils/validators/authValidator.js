@@ -77,6 +77,10 @@ function validateLogin(data) {
     errors.password = "Invalid password";
   }
 
+  if (data.rememberMe !== undefined && typeof data.rememberMe !== "boolean") {
+    errors.rememberMe = "rememberMe must be a boolean";
+  }
+
   return result(errors);
 }
 

@@ -1,14 +1,16 @@
 import api from "./axios";
 
-export async function register({email, password, name}) {
+export async function register({ email, password, name }) {
   const response = await api.post("/auth/register", {
-    email, password, name,
+    data: { email, password, name },
   });
   return response.data; // { data: user, success, message }
 }
 
-export async function login({ email, password }) {
-  const response = await api.post("/auth/login", { email, password });
+export async function login({ email, password, rememberMe = false }) {
+  const response = await api.post("/auth/login", {
+    data: { email, password, rememberMe },
+  });
   return response.data;
 }
 
@@ -29,7 +31,7 @@ export async function getMe() {
 }
 
 export async function changePassword({ currentPassword, newPassword }) {
-  const response = await api.post("/auth/change-password", { currentPassword, newPassword });
+  const response = await api.put("/auth/change-password", { currentPassword, newPassword });
   return response.data;
 }
 

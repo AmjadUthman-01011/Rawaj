@@ -10,7 +10,7 @@ import ProductPurchasePanel from "./ProductPurchasePanel";
 import { useCart } from "../../context/CartContext";
 
 export default function ProductPageClient({ id }) {
-  const {addItem} = useCart();
+  const { addItem, mutating } = useCart();
   const [product, setProduct] = useState(null);
   const [bagCount, setBagCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -92,6 +92,7 @@ export default function ProductPageClient({ id }) {
                     key={product._id}
                     product={product}
                     addItem={addItem}
+                    isAdding={mutating}
                   />
                 </div>
               </div>

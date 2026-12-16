@@ -30,6 +30,15 @@ server is running and whether the MongoDB connection is connected. Use
 `GET /api/products` to fetch active products. Use `npm start` to run without
 watch mode.
 
+Set `JWT_SECRET` to a long, random value before using authentication. Password
+reset email delivery requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and
+`FRONTEND_URL`; if SMTP authentication is enabled, also set `SMTP_USER` and
+`SMTP_PASS`. See `.env.example` for the supported settings.
+
+Admin accounts must be provisioned by a trusted operator; public registration
+always creates a regular user. Product and category write endpoints require an
+authenticated admin session.
+
 For Atlas connection failures, confirm the cluster is active, the database user
 has access to the database, and the public IP of the machine running this API
 is present in the Atlas Network Access IP Access List. The connection timeout

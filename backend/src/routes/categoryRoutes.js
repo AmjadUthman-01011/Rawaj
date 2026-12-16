@@ -4,6 +4,7 @@ const fileUpload = require("express-fileupload");
 const fileExtLimiter = require("../middlewares/files/fileExtLimiter");
 const fileSizeLimiter = require("../middlewares/files/fileSizeLimiter");
 const filePayloadExist = require("../middlewares/files/filesPayloadExists");
+const { requireAuth, requireRole } = require("../middlewares/auth/auth");
 const allowedExt = [".png", ".jpg", ".jpeg"];
 
 // GET routes
@@ -25,16 +26,16 @@ route.get(
 route.get("/:id", categoryController.getCategoryById);
 
 // POST route for uploading category image
-route.post("/:id/upload", fileUpload({ createParentPath: true }), 
+route.post("/:id/upload", requireAuth, requireRole("admin"), fileUpload({ createParentPath: true }),
             filePayloadExist, fileExtLimiter(allowedExt), 
             fileSizeLimiter, categoryController.uploadCategoryImage);
 // POST route
-route.post("/", categoryController.createCategory);
+route.post("/", requireAuth, requireRole("admin"), categoryController.createCategory);
 
 // PUT route
-route.put("/:id", categoryController.updateCategory);
+route.put("/:id", requireAuth, requireRole("admin"), categoryController.updateCategory);
 
 // DELETE route
-route.delete("/:id", categoryController.deleteCategory);
+route.delete("/:id", requireAuth, requireRole("admin"), categoryController.deleteCategory);
 
 module.exports = route;

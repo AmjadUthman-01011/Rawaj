@@ -24,6 +24,18 @@ async function startServer() {
     return;
   }
 
+  if (typeof process.env.JWT_SECRET !== "string" || process.env.JWT_SECRET.length < 32) {
+    console.error("JWT_SECRET must be set to a random value of at least 32 characters");
+    process.exitCode = 1;
+    return;
+  }
+
+  if (process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "true") {
+    console.error("COOKIE_SECURE must be true in production");
+    process.exitCode = 1;
+    return;
+  }
+
   try {
     await connectToDatabase(process.env.MONGODB_URI);
   } catch (error) {

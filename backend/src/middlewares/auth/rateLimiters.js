@@ -1,4 +1,4 @@
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 
 function makeLimiter({ windowMs, limit, message, ...rest }) {
   return rateLimit({
@@ -13,7 +13,7 @@ function makeLimiter({ windowMs, limit, message, ...rest }) {
 }
 
 const emailKey = (req) => {
-  const email = req.body?.email;
+  const email = req.body?.data?.email ?? req.body?.email;
   return typeof email === "string"
     ? email.trim().toLowerCase().slice(0, 254)
     : "no-email";

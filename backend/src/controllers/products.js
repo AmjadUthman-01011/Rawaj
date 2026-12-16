@@ -301,6 +301,7 @@ async function createProduct(_req, res, next) {
       slug,
       description: data.description,
       price: data.price,
+      stock: data.stock,
       category: data.category,
       images: data.images,
       variants: data.variants,
@@ -397,6 +398,7 @@ async function updateProduct(_req, res, next) {
     const optionalFields = [
       "images",
       "variants",
+      "stock",
       "isFeatured",
       "isActive"
     ];

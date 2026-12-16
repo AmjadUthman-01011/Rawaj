@@ -5,6 +5,7 @@
   "description": "RAWAJ API built with Express and MongoDB",
   "main": "src/server.js",
   "scripts": {
+    "test": "node --test",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"
   },
@@ -22,7 +23,10 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.4",
-    "nodemon": "^3.1.14",
+    "nodemailer": "^10.6.7",
     "slugify": "^1.6.9"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

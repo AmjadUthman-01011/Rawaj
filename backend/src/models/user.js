@@ -38,6 +38,12 @@ const userSchema = new mongoose.Schema(
       default: "user"
     },
 
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      select: false
+    },
+
     isActive: {
       type: Boolean,
       default: true

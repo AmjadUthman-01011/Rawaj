@@ -5,14 +5,19 @@ const User = require("../models/user");
 const {
   normalizeEmail,
   isValidEmail,
-  isValidPassword,
   validateRegister,
   validateLogin,
   validateChangePassword,
   validateResetPassword
 } = require("../utils/validators/authValidator");
+const {
+  sendPasswordResetEmail,
+  isConfigured: isPasswordResetEmailConfigured
+} = require("../utils/email/sendPasswordResetEmail");
 const COOKIE_NAME = "rawaj_token";
 const DUMMY_HASH = bcrypt.hashSync("dummy-password", 12);
+const SHORT_SESSION_SECONDS = 60 * 60;
+const LONG_SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 function respond(res, status, message, data = null, error = null) {
   return res.status(status).json({
@@ -20,21 +25,29 @@ function respond(res, status, message, data = null, error = null) {
   });
 }
 
-function cookieOptions() {
+function cookieOptions(maxAge = SHORT_SESSION_SECONDS * 1000) {
   return {
     httpOnly: true,
     secure: process.env.COOKIE_SECURE === "true",
     sameSite: "lax",
-    maxAge: 60 * 60 * 1000,
+    maxAge,
+    path: "/",
   };
 }
 
-function setSession(res, user) {
-  const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-    expiresIn: "1h",
-    algorithm: "HS256",
-  });
-  res.cookie(COOKIE_NAME, token, cookieOptions());
+function setSession(res, user, rememberMe = false) {
+  const sessionSeconds = rememberMe
+    ? LONG_SESSION_SECONDS
+    : SHORT_SESSION_SECONDS;
+  const token = jwt.sign(
+    { id: user._id, sessionVersion: user.sessionVersion || 0 },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: sessionSeconds,
+      algorithm: "HS256",
+    }
+  );
+  res.cookie(COOKIE_NAME, token, cookieOptions(sessionSeconds * 1000));
 }
 
 function publicUser(user) {
@@ -107,7 +120,7 @@ async function login(req, res, next) {
     const email = normalizeEmail(data.email);
 
     const user = await User.findOne({ email })
-      .select("+password");
+      .select("+password +sessionVersion");
 
     const isMatch = await bcrypt.compare(
       data.password,
@@ -118,7 +131,7 @@ async function login(req, res, next) {
       return respond(res, 401, "Invalid email or password");
     }
 
-    setSession(res, user);
+    setSession(res, user, data.rememberMe === true);
 
     return respond(
       res,
@@ -150,17 +163,19 @@ async function getCurrentUser(req, res, next) {
 
 async function changePassword(req, res, next) {
   try {
-    const { currentPassword, newPassword } = req.body ?? {};
-    if (typeof currentPassword !== "string" || !isValidPassword(newPassword)) {
-      return respond(res, 400, "Invalid password data");
+    const validation = validateChangePassword(req.body);
+    if (!validation.success) {
+      return respond(res, 400, "Invalid password data", null, validation.error);
     }
+    const { currentPassword, newPassword } = req.body;
 
-    const user = await User.findById(req.user.id).select("+password");
+    const user = await User.findById(req.user.id).select("+password +sessionVersion");
     if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
       return respond(res, 401, "Current password is incorrect");
     }
 
     user.password = newPassword;
+    user.sessionVersion += 1;
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
     await user.save();
@@ -177,6 +192,9 @@ async function forgotPassword(req, res, next) {
   try {
     const email = normalizeEmail(req.body?.email);
     if (!isValidEmail(email)) return respond(res, 200, generic);
+    if (!isPasswordResetEmailConfigured()) {
+      return respond(res, 503, "Password reset email is not configured");
+    }
 
     const user = await User.findOne({ email });
     if (user && user.isActive) {
@@ -184,7 +202,7 @@ async function forgotPassword(req, res, next) {
       user.passwordResetToken = crypto.createHash("sha256").update(rawToken).digest("hex");
       user.passwordResetExpires = new Date(Date.now() + 30 * 60 * 1000);
       await user.save();
-      // TODO: email `${process.env.FRONTEND_URL}/reset-password?token=${rawToken}`
+      await sendPasswordResetEmail(user.email, rawToken);
     }
     return respond(res, 200, generic);
   } catch (error) {
@@ -195,19 +213,21 @@ async function forgotPassword(req, res, next) {
 async function resetPassword(req, res, next) {
   try {
     const { token, newPassword } = req.body ?? {};
-    if (typeof token !== "string" || !isValidPassword(newPassword)) {
-      return respond(res, 400, "Invalid reset request");
+    const validation = validateResetPassword({ token, newPassword });
+    if (!validation.success) {
+      return respond(res, 400, "Invalid reset request", null, validation.error);
     }
 
     const hashed = crypto.createHash("sha256").update(token).digest("hex");
     const user = await User.findOne({
       passwordResetToken: hashed,
       passwordResetExpires: { $gt: new Date() },
-    }).select("+passwordResetToken +passwordResetExpires");
+    }).select("+passwordResetToken +passwordResetExpires +sessionVersion");
 
     if (!user) return respond(res, 400, "Reset link is invalid or has expired");
 
-    user.password = await bcrypt.hash(newPassword, 12);
+    user.password = newPassword;
+    user.sessionVersion += 1;
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
     await user.save();

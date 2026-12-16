@@ -116,6 +116,9 @@ app.use((err, _req, res, next) => {
   } else if (err.code === 11000) {
     status = 409;
     message = "Resource already exists";
+  } else if (Number.isInteger(err.status) && err.status >= 400 && err.status < 600) {
+    status = err.status;
+    if (err.expose) message = err.message || message;
   } else if (process.env.NODE_ENV === "development") {
     error = err.message;
   }

@@ -1,13 +1,18 @@
 const authController = require("../controllers/auth");
 const route = require("express").Router();
-const {requireAuth, optionalAuth, requireRole} = require("../middlewares/auth/auth");
-const {loginLimiter, registerLimiter, passwordResetLimiter} = require("../middlewares/auth/rateLimiters");
+const { requireAuth } = require("../middlewares/auth/auth");
+const {
+  loginLimiter,
+  loginEmailLimiter,
+  registerLimiter,
+  passwordResetLimiter
+} = require("../middlewares/auth/rateLimiters");
 
 //route.post("/login", authController.login);
 //route.post("/register", authController.register);
 //route.post("/logout", authController.logout);
 
-route.post("/login", loginLimiter, authController.login);
+route.post("/login", loginLimiter, loginEmailLimiter, authController.login);
 route.post("/register", registerLimiter, authController.register);
 route.post("/logout", authController.logout);
 //POST	/api/auth/refresh	Valid refresh token

@@ -18,6 +18,14 @@ const variantSchema = new mongoose.Schema({
     default: 0,
     validate: Number.isInteger,
   },
+  price: {
+    type: Number,
+    min: 0
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+  },
 });
 
 // Product schema
@@ -43,6 +51,12 @@ const productSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 0,
+    },
+    stock: {
+      type: Number,
+      min: 0,
+      default: 0,
+      validate: Number.isInteger
     },
     category: {
       type: String,

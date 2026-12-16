@@ -15,6 +15,7 @@ function validateProductFields(data) {
     name,
     description,
     price,
+    stock,
     category,
     images,
     variants,
@@ -39,6 +40,13 @@ function validateProductFields(data) {
     price < 0
   ) {
     results.error.price = "Price must be a non-negative number";
+  }
+
+  if (
+    stock !== undefined &&
+    (!Number.isInteger(stock) || stock < 0)
+  ) {
+    results.error.stock = "Stock must be a non-negative integer";
   }
 
   // Category

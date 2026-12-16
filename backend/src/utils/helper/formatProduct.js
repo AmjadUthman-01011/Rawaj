@@ -3,6 +3,9 @@ function formatProduct(product) {
 
     return {
         ...product,
+        ...(product.price !== undefined
+            ? { stock: Number.isInteger(product.stock) ? product.stock : 0 }
+            : {}),
         images: (product.images || []).map(
             image => `${baseUrl}${image}`
         )

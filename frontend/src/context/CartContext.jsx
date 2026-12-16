@@ -1,91 +1,198 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import * as cartApi from "../api/cart";
+import { getErrorMessage } from "../api/errors";
+import { getProductById } from "../api/product";
+import { useAuth } from "./AuthContext";
 
-const STORAGE_KEY = "rawaj_cart_v1";
 const CartContext = createContext(null);
+const EMPTY_CART = { items: [], totalItems: 0, totalPrice: 0 };
+const LEGACY_CART_KEY = "rawaj_cart_v1";
+const LEGACY_IMPORT_KEY = "rawaj_cart_import_id";
 
-const lineKey = (item) => `${item.productId}|${item.size || ""}|${item.color || ""}`;
-
-function readStorage() {
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+function createImportId() {
+  if (typeof window.crypto.randomUUID === "function") {
+    return window.crypto.randomUUID();
   }
+
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function migrateLegacyCart() {
+  const storedCart = window.localStorage.getItem(LEGACY_CART_KEY);
+  if (storedCart === null) return;
+
+  const legacyItems = JSON.parse(storedCart);
+  if (!Array.isArray(legacyItems)) {
+    throw new Error("Saved cart data is invalid and could not be imported.");
+  }
+  if (legacyItems.length === 0) {
+    window.localStorage.removeItem(LEGACY_CART_KEY);
+    return;
+  }
+
+  const items = [];
+  for (const legacyItem of legacyItems) {
+    let variantId = null;
+    try {
+      const productResponse = await getProductById(legacyItem.productId);
+      const product = productResponse.data;
+      const variant = product?.variants?.find(
+        (candidate) =>
+          candidate.size === legacyItem.size &&
+          candidate.color === legacyItem.color
+      );
+      variantId = variant?._id || null;
+    } catch (error) {
+      if (error.response?.status !== 404) throw error;
+    }
+
+    items.push({
+      productId: legacyItem.productId,
+      variantId,
+      quantity: legacyItem.quantity || 1,
+    });
+  }
+
+  let importId = window.localStorage.getItem(LEGACY_IMPORT_KEY);
+  if (!importId) {
+    importId = createImportId();
+    window.localStorage.setItem(LEGACY_IMPORT_KEY, importId);
+  }
+
+  await cartApi.importLegacyCart(importId, items);
+  window.localStorage.removeItem(LEGACY_CART_KEY);
+  window.localStorage.removeItem(LEGACY_IMPORT_KEY);
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState([]);
+  const { user, loading: authLoading } = useAuth();
+  const [cart, setCart] = useState(EMPTY_CART);
   const [hydrated, setHydrated] = useState(false);
-
-  // Read after mount so server and client HTML match
-  useEffect(() => {
-    setItems(readStorage());
-    setHydrated(true);
-
-    const onStorage = (event) => {
-      if (event.key === STORAGE_KEY) setItems(readStorage());
-    };
-    window.addEventListener("storage", onStorage); // keep other tabs in sync
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  const [loading, setLoading] = useState(true);
+  const [mutating, setMutating] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // storage full or blocked: cart still works for this session
-    }
-  }, [items, hydrated]);
+    if (authLoading) return undefined;
+    let active = true;
 
-  // item: { productId, name, price, image, size, color }
-  const addItem = useCallback((item, quantity = 1) => {
-    setItems((current) => {
-      const key = lineKey(item);
-      const existing = current.find((line) => lineKey(line) === key);
-      if (existing) {
-        return current.map((line) =>
-          lineKey(line) === key
-            ? { ...line, quantity: Math.min(line.quantity + quantity, 20) }
-            : line
-        );
+    async function loadCart() {
+      let migrationError = null;
+      try {
+        await migrateLegacyCart();
+      } catch (requestError) {
+        migrationError = requestError;
       }
-      return [...current, { ...item, quantity }];
-    });
+
+      let mergeError = null;
+      if (user) {
+        try {
+          await cartApi.mergeGuestCart();
+        } catch (requestError) {
+          mergeError = requestError;
+        }
+      }
+
+      try {
+        const nextCart = await cartApi.getCart();
+        if (active) {
+          setCart(nextCart || EMPTY_CART);
+          setError(
+            migrationError?.message ||
+              (mergeError ? getErrorMessage(mergeError) : "")
+          );
+        }
+      } catch (requestError) {
+        if (active) setError(getErrorMessage(requestError));
+      } finally {
+        if (active) {
+          setHydrated(true);
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadCart();
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
+
+  const mutate = useCallback(async (action) => {
+    setMutating(true);
+    setError("");
+    try {
+      const updatedCart = await action();
+      setCart(updatedCart || EMPTY_CART);
+      return updatedCart;
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+      throw requestError;
+    } finally {
+      setMutating(false);
+    }
   }, []);
 
-  const setQuantity = useCallback((key, quantity) => {
-    setItems((current) =>
+  const addItem = useCallback(
+    (item, quantity = 1) =>
+      mutate(() =>
+        cartApi.addCartItem({
+          productId: item.productId,
+          variantId: item.variantId || null,
+          quantity,
+        })
+      ),
+    [mutate]
+  );
+
+  const setQuantity = useCallback(
+    (itemId, quantity) =>
       quantity < 1
-        ? current.filter((line) => lineKey(line) !== key)
-        : current.map((line) =>
-            lineKey(line) === key ? { ...line, quantity: Math.min(quantity, 20) } : line
-          )
-    );
-  }, []);
+        ? mutate(() => cartApi.removeCartItem(itemId))
+        : mutate(() => cartApi.updateCartItem(itemId, quantity)),
+    [mutate]
+  );
 
-  const removeItem = useCallback((key) => {
-    setItems((current) => current.filter((line) => lineKey(line) !== key));
-  }, []);
+  const removeItem = useCallback(
+    (itemId) => mutate(() => cartApi.removeCartItem(itemId)),
+    [mutate]
+  );
 
-  const clear = useCallback(() => setItems([]), []);
+  const clear = useCallback(
+    () => mutate(() => cartApi.clearCart()),
+    [mutate]
+  );
 
   const value = useMemo(
     () => ({
-      items,
+      items: cart.items,
       hydrated,
-      count: items.reduce((sum, line) => sum + line.quantity, 0),
-      subtotal: items.reduce((sum, line) => sum + line.price * line.quantity, 0), // display only
-      lineKey,
+      loading,
+      mutating,
+      error,
+      count: cart.totalItems,
+      subtotal: cart.totalPrice,
+      totalPrice: cart.totalPrice,
       addItem,
       setQuantity,
       removeItem,
       clear,
     }),
-    [items, hydrated, addItem, setQuantity, removeItem, clear]
+    [
+      cart,
+      hydrated,
+      loading,
+      mutating,
+      error,
+      addItem,
+      setQuantity,
+      removeItem,
+      clear,
+    ]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
