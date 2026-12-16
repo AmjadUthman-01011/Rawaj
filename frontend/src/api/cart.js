@@ -4,10 +4,6 @@ export async function getCart() {
   return (await api.get("/cart")).data.data;
 }
 
-export async function mergeGuestCart() {
-  return (await api.post("/cart/merge")).data.data;
-}
-
 export async function importLegacyCart(importId, items) {
   return (
     await api.post("/cart/import", {

@@ -49,12 +49,6 @@ const cartSchema = new mongoose.Schema(
       default: []
     },
 
-    mergedGuestIds: {
-      type: [String],
-      default: [],
-      select: false
-    },
-
     importIds: {
       type: [String],
       default: []

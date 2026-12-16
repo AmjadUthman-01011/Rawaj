@@ -34,7 +34,6 @@ export default function Home() {
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [bagCount, setBagCount] = useState(0);
 
   useEffect(() => {
     async function fetchProducts() {
@@ -68,7 +67,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header bagCount={bagCount} activeIndex={0} />
+      <Header activeIndex={0} />
       <main className="flex-1">
         <Hero />
         <FeaturedCategories />
@@ -77,9 +76,7 @@ export default function Home() {
             <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">Just Landed</span><h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">New Arrivals</h2></div><span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04 PIECES</span></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
             {products.map((product) => 
-            <ProductCard key={product._id} 
-            product={product} 
-            onAdd={() => setBagCount((count) => count + 1)} />)}
+            <ProductCard key={product._id} product={product} />)}
             </div>
         </section>
         <section id="our-story" className="bg-light-surface-container-low border-y border-light-outline-variant py-section lg:py-section-lg px-6"><div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-6"><span className="font-label text-label-sm uppercase tracking-widest text-olive">Philosophy</span><h2 className="font-display text-display-md-mobile lg:text-display-md text-light-on-surface text-balance">Less, but Better.</h2><p className="font-body text-body-lg text-light-on-surface-variant text-pretty">RAWAJ is built on the belief that a considered wardrobe requires fewer decisions, not more. We focus on enduring silhouettes, natural fibers, and quiet tailoring that age with character across seasons.</p></div></section>

@@ -10,9 +10,8 @@ import ProductPurchasePanel from "./ProductPurchasePanel";
 import { useCart } from "../../context/CartContext";
 
 export default function ProductPageClient({ id }) {
-  const { addItem, mutating } = useCart();
+  const { addItem, loading: cartLoading, mutating } = useCart();
   const [product, setProduct] = useState(null);
-  const [bagCount, setBagCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -52,7 +51,7 @@ export default function ProductPageClient({ id }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header bagCount={bagCount} />
+      <Header />
       <main className="flex-1">
         {loading ? (
           <p role="status" className="max-w-[1360px] mx-auto px-6 lg:px-10 py-16">
@@ -93,6 +92,7 @@ export default function ProductPageClient({ id }) {
                     product={product}
                     addItem={addItem}
                     isAdding={mutating}
+                    cartLoading={cartLoading}
                   />
                 </div>
               </div>

@@ -71,6 +71,7 @@ async function migrateLegacyCart() {
 export function CartProvider({ children }) {
   const { user, loading: authLoading } = useAuth();
   const [cart, setCart] = useState(EMPTY_CART);
+  const [cartOwner, setCartOwner] = useState(null);
   const [hydrated, setHydrated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mutating, setMutating] = useState(false);
@@ -82,18 +83,11 @@ export function CartProvider({ children }) {
 
     async function loadCart() {
       let migrationError = null;
-      try {
-        await migrateLegacyCart();
-      } catch (requestError) {
-        migrationError = requestError;
-      }
-
-      let mergeError = null;
-      if (user) {
+      if (!user) {
         try {
-          await cartApi.mergeGuestCart();
+          await migrateLegacyCart();
         } catch (requestError) {
-          mergeError = requestError;
+          migrationError = requestError;
         }
       }
 
@@ -101,13 +95,15 @@ export function CartProvider({ children }) {
         const nextCart = await cartApi.getCart();
         if (active) {
           setCart(nextCart || EMPTY_CART);
-          setError(
-            migrationError?.message ||
-              (mergeError ? getErrorMessage(mergeError) : "")
-          );
+          setCartOwner(user);
+          setError(migrationError ? getErrorMessage(migrationError) : "");
         }
       } catch (requestError) {
-        if (active) setError(getErrorMessage(requestError));
+        if (active) {
+          setCart(EMPTY_CART);
+          setCartOwner(user);
+          setError(getErrorMessage(requestError));
+        }
       } finally {
         if (active) {
           setHydrated(true);
@@ -167,23 +163,29 @@ export function CartProvider({ children }) {
     [mutate]
   );
 
-  const value = useMemo(
-    () => ({
-      items: cart.items,
+  const value = useMemo(() => {
+    const ownsLoadedCart = cartOwner === user;
+    const visibleCart = ownsLoadedCart ? cart : EMPTY_CART;
+
+    return {
+      items: visibleCart.items,
       hydrated,
-      loading,
+      loading: loading || !ownsLoadedCart,
       mutating,
       error,
-      count: cart.totalItems,
-      subtotal: cart.totalPrice,
-      totalPrice: cart.totalPrice,
+      count: visibleCart.totalItems,
+      subtotal: visibleCart.totalPrice,
+      totalPrice: visibleCart.totalPrice,
       addItem,
       setQuantity,
       removeItem,
       clear,
-    }),
+    };
+  },
     [
       cart,
+      cartOwner,
+      user,
       hydrated,
       loading,
       mutating,

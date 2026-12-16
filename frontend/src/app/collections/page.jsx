@@ -14,7 +14,6 @@ export default function CollectionsPage() {
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
-  const [bagCount, setBagCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -58,7 +57,7 @@ export default function CollectionsPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header bagCount={bagCount} activeIndex={2} />
+      <Header activeIndex={2} />
       <main className="flex-1">
         <nav
           aria-label="Breadcrumb"
@@ -123,7 +122,6 @@ export default function CollectionsPage() {
               </div>
               <CollectionProductGrid
                 products={products}
-                onAdd={() => setBagCount((count) => count + 1)}
               />
               {pagination && pagination.totalPages > 1 && (
                 <nav

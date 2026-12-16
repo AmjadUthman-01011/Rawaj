@@ -80,7 +80,7 @@ export default function CartPage() {
           )}
         </section>
 
-        <CartRecommendations />
+        <CartRecommendations items={items} />
       </main>
       <Footer />
     </div>

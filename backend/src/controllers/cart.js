@@ -2,7 +2,6 @@
 const mongoose = require("mongoose");
 const Cart = require("../models/cart");
 const Product = require("../models/product");
-const { rotateGuestCartIdentity } = require("../middlewares/auth/guestCart");
 
 const MAX_QUANTITY = 99;
 const MAX_CART_ITEMS = 100;
@@ -388,7 +387,7 @@ async function importLegacyCart(req, res, next) {
       return respond(res, 400, "Invalid cart import data");
     }
 
-    const cart = await findCart(req, true);
+    const cart = await findCart({ guestId: req.guestId }, true);
     if (cart.importIds.includes(importId)) {
       return respond(
         res,
@@ -588,130 +587,11 @@ async function clearCart(req, res, next) {
   }
 }
 
-async function mergeGuestCart(req, res, next) {
-  try {
-    const userId = req.user.id;
-    const guestId = req.guestId;
-    const userCart = await Cart.findOne({ user: userId })
-      .select("+guestId +mergedGuestIds");
-    const guestCart = await Cart.findOne({ guestId })
-      .select("+guestId +mergedGuestIds");
-
-    if (!guestCart) {
-      return respond(
-        res,
-        200,
-        "Cart retrieved successfully",
-        await formatCart(userCart)
-      );
-    }
-
-    if (guestCart.expiresAt && guestCart.expiresAt <= new Date()) {
-      await Cart.deleteOne({ _id: guestCart._id, guestId });
-      rotateGuestCartIdentity(res);
-      return respond(
-        res,
-        200,
-        "Cart retrieved successfully",
-        await formatCart(userCart)
-      );
-    }
-
-    if (userCart?.mergedGuestIds.includes(guestId)) {
-      await Cart.deleteOne({ _id: guestCart._id, guestId });
-      rotateGuestCartIdentity(res);
-      return respond(
-        res,
-        200,
-        "Cart retrieved successfully",
-        await formatCart(userCart)
-      );
-    }
-
-    if (!userCart) {
-      guestCart.user = userId;
-      guestCart.guestId = null;
-      guestCart.expiresAt = null;
-      await guestCart.save();
-      rotateGuestCartIdentity(res);
-      return respond(
-        res,
-        200,
-        "Guest cart merged successfully",
-        await formatCart(guestCart)
-      );
-    }
-
-    const pendingChanges = [];
-    let newItemCount = 0;
-    for (const guestItem of guestCart.items) {
-      const priorChange = pendingChanges.find(({ guestItem: pendingItem }) =>
-        pendingItem.product.equals(guestItem.product) &&
-        String(pendingItem.variantId || "") === String(guestItem.variantId || "")
-      );
-      const currentItem = priorChange?.currentItem || userCart.items.find((item) =>
-        item.product.equals(guestItem.product) &&
-        String(item.variantId || "") === String(guestItem.variantId || "")
-      );
-      const quantity = guestItem.quantity +
-        (priorChange?.quantity || currentItem?.quantity || 0);
-
-      if (!isValidQuantity(quantity)) {
-        throw cartError(409, "Merged cart quantity exceeds the item limit");
-      }
-      if (
-        !currentItem &&
-        !priorChange &&
-        userCart.items.length + newItemCount >= MAX_CART_ITEMS
-      ) {
-        throw cartError(409, "Merged cart exceeds the item limit");
-      }
-
-      if (priorChange) {
-        priorChange.quantity = quantity;
-      } else {
-        if (!currentItem) newItemCount += 1;
-        pendingChanges.push({ guestItem, currentItem, quantity });
-      }
-    }
-
-    for (const { guestItem, currentItem, quantity } of pendingChanges) {
-      if (currentItem) {
-        currentItem.quantity = quantity;
-      } else {
-        userCart.items.push({
-          product: guestItem.product,
-          variantId: guestItem.variantId,
-          quantity
-        });
-      }
-    }
-
-    userCart.mergedGuestIds.push(guestId);
-    if (userCart.mergedGuestIds.length > 100) {
-      userCart.mergedGuestIds = userCart.mergedGuestIds.slice(-100);
-    }
-    await userCart.save();
-    await Cart.deleteOne({ _id: guestCart._id, guestId });
-    rotateGuestCartIdentity(res);
-
-    return respond(
-      res,
-      200,
-      "Guest cart merged successfully",
-      await formatCart(userCart)
-    );
-  } catch (error) {
-    return handleError(res, error, next);
-  }
-}
-
 module.exports = {
   getCart,
   addToCart,
   updateCartItem,
   removeCartItem,
   clearCart,
-  mergeGuestCart,
   importLegacyCart
 };

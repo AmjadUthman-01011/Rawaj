@@ -30,6 +30,3 @@ function ensureGuestCartIdentity(req, res, next) {
 }
 
 module.exports = ensureGuestCartIdentity;
-module.exports.rotateGuestCartIdentity = (res) => {
-  setGuestCookie(res, crypto.randomBytes(32).toString("hex"));
-};

@@ -57,7 +57,7 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header bagCount={0} activeIndex={1} />
+      <Header activeIndex={1} />
       <main className="flex-1">
         <nav
           aria-label="Breadcrumb"

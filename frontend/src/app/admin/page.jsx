@@ -1,33 +1,69 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import Footer from "../../components/Footer";
-import Header from "../../components/Header";
+import AdminSidebar from "../../components/admin/AdminSidebar";
+import AdminTopbar from "../../components/admin/AdminTopbar";
+import CategoryMixPanel from "../../components/admin/CategoryMixPanel";
+import DashboardMetrics from "../../components/admin/DashboardMetrics";
+import RecentOrders from "../../components/admin/RecentOrders";
+import RevenueChart from "../../components/admin/RevenueChart";
+import { ProductOperations, UserOperations } from "../../components/admin/OperationsPanels";
 import RoleGate from "../../components/auth/RoleGate";
-import { useAuth } from "../../context/AuthContext";
 
-function AdminHome() {
-  const { user } = useAuth();
+function AdminDashboard() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [dateRange, setDateRange] = useState("30d");
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-16 lg:px-10">
-        <p className="font-label text-label-sm uppercase tracking-widest text-olive">
-          Administration
-        </p>
-        <h1 className="mt-3 font-display text-display-md-mobile text-light-on-surface lg:text-display-md">
-          Welcome, {user?.name}
-        </h1>
-        <p className="mt-5 max-w-2xl font-body text-body-md text-light-on-surface-variant">
-          Your administrator session is active. Catalog changes are available
-          through the protected admin API.
-        </p>
-        <Link href="/shop" className="mt-8 inline-block underline">
-          View the storefront
-        </Link>
-      </main>
-      <Footer />
+    <div className="min-h-screen bg-light-surface text-light-on-surface lg:flex">
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close admin navigation"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-charcoal-black/50 lg:hidden"
+        />
+      )}
+      <AdminSidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminTopbar
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+          onMenuClick={() => setSidebarOpen(true)}
+        />
+
+        <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-8 px-6 py-8 lg:px-10">
+          <p className="border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 font-body text-body-md text-light-on-surface-variant">
+            Dashboard figures are illustrative sample data; reporting APIs are not connected.
+          </p>
+
+          <DashboardMetrics dateRange={dateRange} />
+
+          <section
+            aria-label="Revenue and inventory analytics"
+            className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
+          >
+            <RevenueChart />
+            <CategoryMixPanel />
+          </section>
+
+          <RecentOrders />
+
+          <section
+            aria-label="Users and product operations"
+            className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2"
+          >
+            <UserOperations />
+            <ProductOperations />
+          </section>
+
+        </main>
+      </div>
     </div>
   );
 }
@@ -35,15 +71,20 @@ function AdminHome() {
 export default function AdminPage() {
   return (
     <RoleGate
-      allow={["admin"]}
+      allow={["admin", "guest"]}
       fallback={
-        <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
           <h1 className="font-display text-headline-sm">Admin access required</h1>
-          <Link href="/sign-in" className="underline">Sign in with an admin account</Link>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Sign in with an administrator account to open this dashboard.
+          </p>
+          <Link href="/sign-in" className="border-b border-light-primary pb-1">
+            Go to sign in
+          </Link>
         </main>
       }
     >
-      <AdminHome />
+      <AdminDashboard />
     </RoleGate>
   );
 }

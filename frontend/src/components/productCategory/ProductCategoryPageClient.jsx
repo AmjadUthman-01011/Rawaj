@@ -16,7 +16,6 @@ export default function ProductCategoryPageClient({ categoryId }) {
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
-  const [bagCount, setBagCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -73,7 +72,7 @@ export default function ProductCategoryPageClient({ categoryId }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Header bagCount={bagCount} activeIndex={1} />
+      <Header activeIndex={1} />
       <main className="flex-1">
         <nav
           aria-label="Breadcrumb"
@@ -143,7 +142,6 @@ export default function ProductCategoryPageClient({ categoryId }) {
               </div>
               <CollectionProductGrid
                 products={products}
-                onAdd={() => setBagCount((count) => count + 1)}
               />
               {pagination && pagination.totalPages > 1 && (
                 <nav

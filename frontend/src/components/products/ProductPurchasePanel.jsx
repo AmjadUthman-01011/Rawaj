@@ -2,8 +2,19 @@
 
 import { useState } from "react";
 
-export default function ProductPurchasePanel({ product, addItem, isAdding }) {
-  const variants = Array.isArray(product.variants) ? product.variants : [];
+export default function ProductPurchasePanel({
+  product,
+  addItem,
+  isAdding,
+  cartLoading,
+}) {
+  const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+  const variants = Array.isArray(product.variants)
+    ? product.variants.filter((variant) => variant.isActive !== false)
+    : [];
+  const soldOut = hasVariants
+    ? !variants.some((variant) => variant.stock > 0)
+    : product.stock < 1;
   const colors = [...new Set(variants.map((variant) => variant.color).filter(Boolean))];
   const [selectedColor, setSelectedColor] = useState(colors[0] || "");
   const [selectedSize, setSelectedSize] = useState("");
@@ -28,7 +39,7 @@ export default function ProductPurchasePanel({ product, addItem, isAdding }) {
   }).format(Number(selectedVariant?.price ?? product.price) || 0);
 
   async function addToBag() {
-    if (variants.length > 0 && !selectedVariant) {
+    if (hasVariants && !selectedVariant) {
       setNotice("Please select a size before adding this item to your bag.");
       return;
     }
@@ -142,11 +153,16 @@ export default function ProductPurchasePanel({ product, addItem, isAdding }) {
       <button
         type="button"
         onClick={addToBag}
-        disabled={isAdding || (!variants.length && product.stock < 1)}
-        aria-disabled={isAdding || (!variants.length && product.stock < 1)}
+        disabled={isAdding || cartLoading || soldOut}
         className="w-full bg-light-primary py-4 px-6 font-label text-label-lg uppercase tracking-widest text-light-on-primary transition-colors hover:bg-olive"
       >
-        Add to Bag
+        {cartLoading
+          ? "Loading Bag..."
+          : isAdding
+            ? "Adding..."
+            : soldOut
+              ? "Sold Out"
+              : "Add to Bag"}
       </button>
       <p aria-live="polite" className="min-h-5 font-body text-body-md text-light-on-surface-variant">
         {notice}
