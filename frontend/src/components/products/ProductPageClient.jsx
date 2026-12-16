@@ -10,6 +10,7 @@ import ProductPurchasePanel from "./ProductPurchasePanel";
 import { useCart } from "../../context/CartContext";
 
 export default function ProductPageClient({ id }) {
+  const {addItem} = useCart();
   const [product, setProduct] = useState(null);
   const [bagCount, setBagCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -90,7 +91,7 @@ export default function ProductPageClient({ id }) {
                   <ProductPurchasePanel
                     key={product._id}
                     product={product}
-                    onAdd={() => setBagCount((count) => count + 1)}
+                    addItem={addItem}
                   />
                 </div>
               </div>

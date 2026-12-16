@@ -10,7 +10,21 @@ export default function Header({activeIndex, bagActive = false }) {
   
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const links = [["Home", "/"], ["Shop", "/shop"], ["Collections", "/collections"], ["Our Story", "/our-story"]];
+  const links = [
+  ["Home", "/"],
+  ["Shop", "/shop"],
+  ["Collections", "/collections"],
+  ["Our Story", "/our-story"],
+
+  ...(role === "guest" ? [["Sign in", "/sign-in"]] : []),
+
+  ...(role === "user" || role === "admin"
+    ? [["My orders", "/account/orders"]]
+    : []),
+
+  ...(role === "admin" ? [["Admin", "/admin"]] : []),
+  ];
+
   return (<>
   <div className="bg-charcoal-black text-light-on-primary py-2.5 px-4 text-center">
   <p className="font-label text-label-sm uppercase tracking-widest">
@@ -35,23 +49,6 @@ export default function Header({activeIndex, bagActive = false }) {
       {links.map(([label, href], index) => 
       <a key={label} href={href} className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
         {label}</a>)}
-        {role === "guest" && <a href="/sign-in" className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>Sign in</a>}
-          {(role === "user" || role === "admin") && (
-            <>
-              <span>{user.name}</span>
-              <a href="/account/orders" className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
-                My orders
-              </a>
-              {role === "admin" && (
-                <a href="/admin" className={`font-label text-label-lg uppercase tracking-widest ${index === activeIndex ? "text-light-on-surface border-b border-light-primary pb-0.5" : "text-light-on-surface-variant hover:text-light-on-surface"}`}>
-                  Admin
-                </a>
-              )}
-              <button onClick={logout} className="font-label text-label-lg uppercase tracking-widest text-light-on-surface-variant hover:text-light-on-surface">
-                Sign out
-              </button>
-            </>
-          )}
     </nav>
     <div className="flex items-center gap-2">
       <button type="button" 

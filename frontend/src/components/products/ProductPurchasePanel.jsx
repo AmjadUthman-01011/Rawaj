@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function ProductPurchasePanel({ product, onAdd }) {
+export default function ProductPurchasePanel({ product, addItem }) {
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const colors = [...new Set(variants.map((variant) => variant.color).filter(Boolean))];
   const [selectedColor, setSelectedColor] = useState(colors[0] || "");
@@ -36,7 +36,14 @@ export default function ProductPurchasePanel({ product, onAdd }) {
       setNotice("This size is currently out of stock.");
       return;
     }
-    onAdd();
+    addItem({
+      productId: product._id,
+      name: product.name,
+      price: product.price,
+      image: product.images?.[0],
+      size: selectedSize,
+      color: selectedColor,
+    });
     setNotice("Added to your bag.");
   }
 
