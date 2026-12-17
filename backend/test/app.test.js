@@ -6,6 +6,7 @@ const productRoutes = require("../src/routes/productRoutes");
 const categoryRoutes = require("../src/routes/categoryRoutes");
 const cartRoutes = require("../src/routes/cartRoutes");
 const orderRoutes = require("../src/routes/orderRoutes");
+const adminRoutes = require("../src/routes/adminRoutes");
 const { requireAuth } = require("../src/middlewares/auth/auth");
 const { orderLimiter, trackingLimiter } = require("../src/middlewares/auth/rateLimiters");
 const Order = require("../src/models/order");
@@ -119,4 +120,24 @@ test("standalone MongoDB transaction errors return a setup message", () => {
 
   assert.equal(response.statusCode, 503);
   assert.match(response.body.message, /replica set/i);
+});
+
+test("admin user directory routes are protected by authentication and admin role", () => {
+  const [authLayer, roleLayer] = adminRoutes.stack;
+  assert.equal(authLayer.handle, requireAuth);
+  assert.equal(roleLayer.handle.name, "roleGuard");
+
+  const userRoutes = adminRoutes.stack.filter(({ route }) => route);
+  assert.deepEqual(
+    userRoutes.map(({ route }) => [
+      route.path,
+      Object.keys(route.methods).find((method) => route.methods[method]),
+    ]),
+    [
+      ["/users", "get"],
+      ["/users", "post"],
+      ["/users/:id/status", "patch"],
+      ["/users/:id", "delete"],
+    ]
+  );
 });

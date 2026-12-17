@@ -46,6 +46,8 @@ Useful commands:
 | `/products/[id]` | A single active product from `GET /api/products/:id`: category, name, price, description, image gallery, and available color/size variants and stock. |
 | `/cart` | Current cart contents from `GET /api/cart`, with quantity changes, removals, and checkout navigation. |
 | `/checkout` | Contact and shipping form backed by the current cart; submits the cart's product IDs and variants through the frontend `POST /api/orders` client and supports cash on delivery. |
+| `/admin` | Admin-only dashboard shell. Order, product, and category operations have frontend API helpers; current dashboard metrics, revenue, category mix, and user rows are sample data. |
+| `/admin/users` | Admin-only user directory with live search, status filters, pagination, user invitations, suspend/reactivate, and removal actions from `GET/POST/PATCH/DELETE /api/admin/users`. |
 | `/about` | Placeholder; no about-page content is currently displayed. |
 
 ### Category product data flow
@@ -70,6 +72,12 @@ between pages. Checkout submits to `POST /api/orders`; the backend creates the
 order from the server-side cart, reserves current inventory, and clears the cart
 transactionally. Order creation requires a MongoDB deployment that supports
 transactions. Cash on delivery is the currently supported payment method.
+
+Admin API helpers live in `src/api/admin.js`. They cover product/category
+listing and CRUD, image upload, order listing/detail/status updates, and order
+deletion. The backend does not currently provide user-management or dashboard
+analytics endpoints, so those dashboard panels remain illustrative and cannot
+be populated from live data yet.
 
 The header’s “Our Story” link points to `/our-story`, which does not currently
 have a matching route.

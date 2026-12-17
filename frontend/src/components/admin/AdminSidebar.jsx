@@ -7,11 +7,11 @@ import { useAuth } from "../../context/AuthContext";
 import { getErrorMessage } from "../../api/errors";
 
 const navigation = [
-  { label: "Overview", href: "#overview", icon: "dashboard" },
-  { label: "Users", href: "#users-ops", icon: "group" },
-  { label: "Products", href: "#products-ops", icon: "inventory_2" },
-  { label: "Categories", href: "#categories-stats", icon: "category" },
-  { label: "Orders", href: "#recent-orders", icon: "receipt_long" },
+  { label: "Overview", href: "/admin", icon: "dashboard", activeKey: "overview" },
+  { label: "Users", href: "/admin/users", icon: "group", activeKey: "users" },
+  { label: "Products", href: "/admin#products-ops", icon: "inventory_2", activeKey: "products" },
+  { label: "Categories", href: "/admin#categories-stats", icon: "category", activeKey: "categories" },
+  { label: "Orders", href: "/admin#recent-orders", icon: "receipt_long", activeKey: "orders" },
 ];
 
 function getInitials(name = "") {
@@ -23,7 +23,7 @@ function getInitials(name = "") {
     .join("") || "AD";
 }
 
-export default function AdminSidebar({ isOpen, onClose }) {
+export default function AdminSidebar({ isOpen, onClose, activeKey = "overview" }) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [logoutError, setLogoutError] = useState("");
@@ -72,14 +72,14 @@ export default function AdminSidebar({ isOpen, onClose }) {
         </div>
 
         <nav aria-label="Admin Navigation" className="flex flex-col gap-1.5">
-          {navigation.map((item, index) => (
-            <a
+          {navigation.map((item) => (
+            <Link
               key={item.href}
               href={item.href}
               onClick={onClose}
-              aria-current={index === 0 ? "page" : undefined}
+              aria-current={activeKey === item.activeKey ? "page" : undefined}
               className={`flex items-center gap-3 px-3.5 py-2.5 font-label text-label-lg tracking-wide transition-colors duration-200 ${
-                index === 0
+                activeKey === item.activeKey
                   ? "bg-olive text-on-olive"
                   : "text-sand hover:text-light-on-primary"
               }`}
@@ -88,7 +88,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
                 {item.icon}
               </span>
               <span>{item.label}</span>
-            </a>
+            </Link>
           ))}
         </nav>
       </div>

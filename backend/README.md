@@ -80,6 +80,18 @@ the guest order is created. Admin-only operations include `GET /api/orders`,
 `GET /api/orders/:id`, `PUT /api/orders/:id/status`, and
 `DELETE /api/orders/:id`.
 
+## Admin user directory
+
+All `/api/admin/users` operations require an authenticated admin session.
+`GET /api/admin/users` supports `page`, `limit`, `search`, and `status=active`
+or `status=suspended`; each row includes counts and total value for its linked,
+non-cancelled orders. `POST /api/admin/users` accepts only `name` and `email`,
+creates a regular user, and sends a password setup link. SMTP/password-reset
+email must be configured for invitations. `PATCH /api/admin/users/:id/status`
+accepts `{ "isActive": boolean }`. `DELETE /api/admin/users/:id` removes users
+without order history; accounts with order history should be suspended instead.
+The current or last active administrator cannot be suspended or deleted.
+
 For Atlas connection failures, confirm the cluster is active, the database user
 has access to the database, and the public IP of the machine running this API
 is present in the Atlas Network Access IP Access List. The connection timeout

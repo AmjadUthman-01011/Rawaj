@@ -71,7 +71,7 @@ function AdminDashboard() {
 export default function AdminPage() {
   return (
     <RoleGate
-      allow={["admin", "guest"]}
+      allow={["admin"]}
       fallback={
         <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
           <h1 className="font-display text-headline-sm">Admin access required</h1>
