@@ -44,7 +44,8 @@ Useful commands:
 | `/collections` | All active products from `GET /api/products?page={page}&limit=100`. Product cards display the product name, price, description, and first image, with pagination when needed. |
 | `/productCategory/[category]` | Category products from `GET /api/products/category/:category?page={page}&limit=100`, plus category name and description from `GET /api/categories/:id`. The category route value is the category’s MongoDB ID. |
 | `/products/[id]` | A single active product from `GET /api/products/:id`: category, name, price, description, image gallery, and available color/size variants and stock. |
-| `/cart` | Placeholder; no cart contents are currently displayed. |
+| `/cart` | Current cart contents from `GET /api/cart`, with quantity changes, removals, and checkout navigation. |
+| `/checkout` | Contact and shipping form backed by the current cart; submits the cart's product IDs and variants through the frontend `POST /api/orders` client and supports cash on delivery. |
 | `/about` | Placeholder; no about-page content is currently displayed. |
 
 ### Category product data flow
@@ -64,8 +65,10 @@ flowchart TD
 ```
 
 Product and category endpoints return paginated results. The backend accepts a
-maximum page size of 100. Product “Add to Bag” buttons currently update a
-page-local count; cart contents are not persisted or shared between pages.
+maximum page size of 100. Cart contents are persisted by the backend and shared
+between pages. The frontend checkout calls `POST /api/orders`; the backend in
+this repository does not yet expose order routes, so order submission requires
+that endpoint to be implemented before checkout can place live orders.
 
 The header’s “Our Story” link points to `/our-story`, which does not currently
 have a matching route.

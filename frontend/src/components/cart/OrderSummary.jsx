@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function OrderSummary({ subtotal }) {
   return (
     <aside className="lg:col-span-4 lg:sticky lg:top-28 bg-light-surface-container-lowest border border-light-outline-variant p-6 lg:p-8 flex flex-col gap-6">
@@ -64,13 +66,12 @@ export default function OrderSummary({ subtotal }) {
         </span>
       </div>
 
-      <button
-        type="button"
-        disabled
+      <Link
+        href="/checkout"
         className="w-full inline-flex items-center justify-center bg-light-primary text-light-on-primary px-8 py-4 rounded-none font-label text-label-lg uppercase tracking-widest hover:bg-olive transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
       >
-        Checkout unavailable
-      </button>
+        Proceed to Checkout
+      </Link>
 
       <div className="border-t border-light-outline-variant pt-4 flex flex-col gap-2">
         <div className="flex items-center gap-2.5">
