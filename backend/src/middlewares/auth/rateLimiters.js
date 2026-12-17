@@ -58,7 +58,7 @@ const passwordResetLimiter = makeLimiter({
   message: "Too many password reset requests, please try again later",
 });
 
-// For later, when orders exist
+// Limits order creation attempts per client
 const orderLimiter = makeLimiter({
   windowMs: 15 * MIN,
   limit: 10,

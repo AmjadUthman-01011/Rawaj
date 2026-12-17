@@ -3,7 +3,7 @@ import api from "./axios";
 // Works for guests and logged-in users. The cookie, if present, links the order to the user.
 export async function createOrder({ customer, shippingAddress, items, paymentMethod, notes }) {
   const response = await api.post("/orders", {
-    customer,         // { email, firstName, lastName, phone }
+    customer,         // { email, fullName, phone }
     shippingAddress,  // { line1, line2, city, region, postalCode, country }
     items: items.map(({ productId, size, color, quantity }) => ({
       productId, size, color, quantity,

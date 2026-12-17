@@ -5,7 +5,11 @@ const app = require("../src/app");
 const productRoutes = require("../src/routes/productRoutes");
 const categoryRoutes = require("../src/routes/categoryRoutes");
 const cartRoutes = require("../src/routes/cartRoutes");
+const orderRoutes = require("../src/routes/orderRoutes");
 const { requireAuth } = require("../src/middlewares/auth/auth");
+const { orderLimiter, trackingLimiter } = require("../src/middlewares/auth/rateLimiters");
+const Order = require("../src/models/order");
+const orderController = require("../src/controllers/order");
 
 test("backend app loads with all API routers", () => {
   assert.equal(typeof app, "function");
@@ -35,4 +39,84 @@ test("catalog write routes require an authenticated admin", () => {
       assert.equal(handlers[1].name, "roleGuard");
     }
   }
+});
+
+test("order creation allows guests but applies the order rate limit", () => {
+  const createRoute = orderRoutes.stack.find(
+    ({ route }) => route?.path === "/" && route.methods.post
+  );
+  const handlers = createRoute.route.stack.map((item) => item.handle);
+
+  assert.equal(handlers[0], orderLimiter);
+  assert.equal(handlers[1].name, "optionalAuth");
+  assert.equal(handlers[2].name, "ensureGuestCartIdentity");
+  assert.equal(handlers[3].name, "createOrder");
+});
+
+test("order management routes require an authenticated admin", () => {
+  const adminRoutes = [
+    ["/", "get"],
+    ["/:id", "get"],
+    ["/:id/status", "put"],
+    ["/:id", "delete"],
+  ];
+  for (const [path, method] of adminRoutes) {
+    const route = orderRoutes.stack.find(
+      ({ route: candidate }) =>
+        candidate?.path === path &&
+        candidate.methods[method]
+    );
+    const handlers = route.route.stack.map((item) => item.handle);
+    assert.equal(handlers[0], requireAuth);
+    assert.equal(handlers[1].name, "roleGuard");
+  }
+});
+
+test("customer order history requires authentication while guest tracking is rate limited", () => {
+  const mineRoute = orderRoutes.stack.find(
+    ({ route }) => route?.path === "/mine" && route.methods.get
+  );
+  assert.equal(mineRoute.route.stack[0].handle, requireAuth);
+
+  const trackRoute = orderRoutes.stack.find(
+    ({ route }) => route?.path === "/track" && route.methods.post
+  );
+  assert.equal(trackRoute.route.stack.length, 2);
+  assert.equal(trackRoute.route.stack[0].handle, trackingLimiter);
+  assert.equal(trackRoute.route.stack[1].handle.name, "trackOrder");
+});
+
+test("order customer schema requires one full name instead of separate name parts", () => {
+  const customerSchema = Order.schema.path("customer").schema;
+
+  assert.equal(customerSchema.path("fullName").isRequired, true);
+  assert.equal(customerSchema.path("firstName"), undefined);
+  assert.equal(customerSchema.path("lastName"), undefined);
+});
+
+test("standalone MongoDB transaction errors return a setup message", () => {
+  const response = {
+    statusCode: null,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return body;
+    },
+  };
+
+  orderController.handleOrderError(
+    response,
+    {
+      code: 20,
+      message: "Transaction numbers are only allowed on a replica set member or mongos",
+    },
+    () => assert.fail("Known transaction capability errors should be handled")
+  );
+
+  assert.equal(response.statusCode, 503);
+  assert.match(response.body.message, /replica set/i);
 });

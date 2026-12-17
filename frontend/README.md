@@ -66,9 +66,10 @@ flowchart TD
 
 Product and category endpoints return paginated results. The backend accepts a
 maximum page size of 100. Cart contents are persisted by the backend and shared
-between pages. The frontend checkout calls `POST /api/orders`; the backend in
-this repository does not yet expose order routes, so order submission requires
-that endpoint to be implemented before checkout can place live orders.
+between pages. Checkout submits to `POST /api/orders`; the backend creates the
+order from the server-side cart, reserves current inventory, and clears the cart
+transactionally. Order creation requires a MongoDB deployment that supports
+transactions. Cash on delivery is the currently supported payment method.
 
 The header’s “Our Story” link points to `/our-story`, which does not currently
 have a matching route.

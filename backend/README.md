@@ -39,6 +39,47 @@ Admin accounts must be provisioned by a trusted operator; public registration
 always creates a regular user. Product and category write endpoints require an
 authenticated admin session.
 
+## Orders
+
+`POST /api/orders` creates an order from the signed-in user's or guest's
+server-side cart. The request supplies customer details, shipping address,
+`paymentMethod: "cod"`, and optional notes; prices, variants, and quantities
+are read from the cart and current catalog, not trusted from the request.
+Creation reserves inventory and removes the cart in one MongoDB transaction,
+so the configured MongoDB deployment must support transactions (for example,
+a replica set such as Atlas).
+
+For a local standalone MongoDB server, enable a single-node replica set before
+placing orders:
+
+1. Stop the MongoDB service and add this to its `mongod.cfg`:
+
+   ```yaml
+   replication:
+     replSetName: rs0
+   ```
+
+2. Restart MongoDB, run `mongosh`, then initialize and verify the replica set:
+
+   ```javascript
+   rs.initiate()
+   rs.status()
+   ```
+
+3. Add `replicaSet=rs0` to the local `MONGODB_URI`, for example:
+   `mongodb://127.0.0.1:27017/rawaj?replicaSet=rs0`, then restart the API.
+
+Use the existing MongoDB data directory when changing the service configuration
+so the current database is preserved.
+
+Customers can list their own orders at `GET /api/orders/mine` and view one at
+`GET /api/orders/mine/:id`. Guest lookup is available through
+`POST /api/orders/track` using an order number and email, or
+`GET /api/orders/track/:token` with the one-time tracking token returned when
+the guest order is created. Admin-only operations include `GET /api/orders`,
+`GET /api/orders/:id`, `PUT /api/orders/:id/status`, and
+`DELETE /api/orders/:id`.
+
 For Atlas connection failures, confirm the cluster is active, the database user
 has access to the database, and the public IP of the machine running this API
 is present in the Atlas Network Access IP Access List. The connection timeout

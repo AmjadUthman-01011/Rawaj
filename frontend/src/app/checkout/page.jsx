@@ -32,14 +32,14 @@ export default function CheckoutPage() {
     }
 
     const formData = new FormData(event.currentTarget);
-    const { name } = formData.get("fullName");
+    const fullName = String(formData.get("fullName") || "").trim();
 
     setSubmitting(true);
     try {
       const response = await createOrder({
         customer: {
           email: String(formData.get("email")).trim(),
-          name,
+          fullName,
           phone: String(formData.get("phone")).trim(),
         },
         shippingAddress: {
