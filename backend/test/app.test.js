@@ -11,9 +11,62 @@ const { requireAuth } = require("../src/middlewares/auth/auth");
 const { orderLimiter, trackingLimiter } = require("../src/middlewares/auth/rateLimiters");
 const Order = require("../src/models/order");
 const orderController = require("../src/controllers/order");
+const adminDashboardController = require("../src/controllers/adminDashboard");
+const formatCatalogItem = require("../src/utils/helper/formatProduct");
 
 test("backend app loads with all API routers", () => {
   assert.equal(typeof app, "function");
+});
+
+test("category images are returned as absolute URLs", () => {
+  const originalBaseUrl = process.env.BASE_URL;
+  process.env.BASE_URL = "http://localhost:4000/";
+
+  try {
+    const category = formatCatalogItem({
+      image: "uploads/categories/category-id/image.jpg",
+    });
+
+    assert.equal(
+      category.image,
+      "http://localhost:4000/uploads/categories/category-id/image.jpg"
+    );
+    assert.equal(
+      formatCatalogItem({ image: "https://cdn.example.com/image.jpg" }).image,
+      "https://cdn.example.com/image.jpg"
+    );
+  } finally {
+    if (originalBaseUrl === undefined) {
+      delete process.env.BASE_URL;
+    } else {
+      process.env.BASE_URL = originalBaseUrl;
+    }
+  }
+});
+
+test("admin dashboard rejects unsupported date ranges", async () => {
+  const response = {
+    statusCode: null,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return body;
+    },
+  };
+
+  await adminDashboardController.getAdminDashboard(
+    { query: { range: "year" } },
+    response,
+    () => assert.fail("Invalid ranges should be handled by the controller")
+  );
+
+  assert.equal(response.statusCode, 400);
+  assert.equal(response.body.success, false);
+  assert.match(response.body.message, /date range/i);
 });
 
 test("cart routes do not merge guest carts into signed-in user carts", () => {
@@ -135,6 +188,9 @@ test("admin routes are protected by authentication and admin role", () => {
     ]),
     [
       ["/products/:id", "get"],
+      ["/dashboard", "get"],
+      ["/categories", "get"],
+      ["/categories/:id", "get"],
       ["/users", "get"],
       ["/users", "post"],
       ["/users/:id/status", "patch"],

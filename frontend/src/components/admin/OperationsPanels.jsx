@@ -1,6 +1,6 @@
-import { catalogHighlights, directoryMembers } from "./dashboardData";
+import Link from "next/link";
 
-function SectionHeading({ eyebrow, title, headingId, actionLabel, actionDisabled }) {
+function SectionHeading({ eyebrow, title, headingId, actionLabel, href }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-light-outline-variant pb-4">
       <div>
@@ -11,25 +11,30 @@ function SectionHeading({ eyebrow, title, headingId, actionLabel, actionDisabled
           {title}
         </h2>
       </div>
-      {actionLabel && (
-        <button
-          type="button"
-          disabled={actionDisabled}
-          title={actionDisabled ? "This operation is not connected yet" : undefined}
-          className="shrink-0 border border-light-primary px-3.5 py-2 font-label text-label-sm uppercase tracking-widest text-light-on-surface transition-colors duration-200 hover:bg-light-primary hover:text-light-on-primary disabled:cursor-not-allowed disabled:opacity-50"
+      {actionLabel && href && (
+        <Link
+          href={href}
+          className="shrink-0 border border-light-primary px-3.5 py-2 font-label text-label-sm uppercase tracking-widest text-light-on-surface transition-colors duration-200 hover:bg-light-primary hover:text-light-on-primary"
         >
           {actionLabel}
-        </button>
+        </Link>
       )}
     </div>
   );
 }
 
-function OperationRows({ items }) {
+function OperationRows({ items, loading, emptyMessage, unavailable }) {
+  if (loading) {
+    return <p className="py-4 font-body text-body-md text-light-on-surface-variant" role="status">Loading...</p>;
+  }
+  if (!items.length) {
+    return <p className="py-4 font-body text-body-md text-light-on-surface-variant">{unavailable ? "Dashboard data is unavailable." : emptyMessage}</p>;
+  }
+
   return (
     <div className="divide-y divide-light-outline-variant">
       {items.map((item) => (
-        <div key={item.name} className="flex items-center justify-between gap-4 py-3.5">
+        <div key={item.id || item.name} className="flex items-center justify-between gap-4 py-3.5">
           <div className="min-w-0">
             <p className="truncate font-body text-body-md text-light-on-surface">
               {item.name}
@@ -47,7 +52,20 @@ function OperationRows({ items }) {
   );
 }
 
-export function UserOperations() {
+export function UserOperations({ users, loading, unavailable }) {
+  const items = users.map((user) => {
+    const active = user.isActive !== false;
+    return {
+      id: user.id,
+      name: user.name,
+      detail: `${user.email} · ${user.role}`,
+      badge: active ? (user.role === "admin" ? "Admin" : "Active") : "Suspended",
+      badgeStyle: active
+        ? "bg-olive-tint text-on-olive-tint"
+        : "bg-sand-light text-on-sand-light",
+    };
+  });
+
   return (
     <section
       id="users-ops"
@@ -58,15 +76,30 @@ export function UserOperations() {
         eyebrow="Directory"
         title="Users Operations"
         headingId="users-operations-heading"
-        actionLabel="+ Add User"
-        actionDisabled
+        actionLabel="Manage Users"
+        href="/admin/users"
       />
-      <OperationRows items={directoryMembers} />
+      <OperationRows items={items} loading={loading} emptyMessage="No users found." unavailable={unavailable} />
     </section>
   );
 }
 
-export function ProductOperations() {
+export function ProductOperations({ products, loading, unavailable }) {
+  const items = products.map((product) => {
+    const stock = Number(product.stock) || 0;
+    const badge = stock <= 0 ? "Out of Stock" : stock < 10 ? "Restock" : "Active";
+    const badgeStyle = stock <= 0 || stock < 10
+      ? "bg-sand-light text-on-sand-light"
+      : "bg-olive-tint text-on-olive-tint";
+    return {
+      id: product.id,
+      name: product.name,
+      detail: `${product.category} · $${Number(product.price || 0).toFixed(2)} · ${stock} units`,
+      badge,
+      badgeStyle,
+    };
+  });
+
   return (
     <section
       id="products-ops"
@@ -77,10 +110,10 @@ export function ProductOperations() {
         eyebrow="Catalog"
         title="Products Operations"
         headingId="products-operations-heading"
-        actionLabel="+ Add Product"
-        actionDisabled
+        actionLabel="Manage Products"
+        href="/admin/products"
       />
-      <OperationRows items={catalogHighlights} />
+      <OperationRows items={items} loading={loading} emptyMessage="No active products found." unavailable={unavailable} />
     </section>
   );
 }

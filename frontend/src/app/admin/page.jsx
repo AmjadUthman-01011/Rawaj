@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminTopbar from "../../components/admin/AdminTopbar";
@@ -10,10 +10,39 @@ import RecentOrders from "../../components/admin/RecentOrders";
 import RevenueChart from "../../components/admin/RevenueChart";
 import { ProductOperations, UserOperations } from "../../components/admin/OperationsPanels";
 import RoleGate from "../../components/auth/RoleGate";
+import { getAdminDashboard } from "../../api/admin";
+import { getErrorMessage } from "../../api/errors";
 
 function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dateRange, setDateRange] = useState("30d");
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await getAdminDashboard(dateRange);
+      if (!response?.success || !response.data) {
+        throw new Error(response?.message || "Unable to load dashboard data.");
+      }
+      setDashboard(response.data);
+    } catch (requestError) {
+      setDashboard(null);
+      setError(getErrorMessage(requestError, "Unable to load dashboard data."));
+    } finally {
+      setLoading(false);
+    }
+  }, [dateRange]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadDashboard();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadDashboard]);
 
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface lg:flex">
@@ -38,28 +67,56 @@ function AdminDashboard() {
         />
 
         <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-8 px-6 py-8 lg:px-10">
-          <p className="border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 font-body text-body-md text-light-on-surface-variant">
-            Dashboard figures are illustrative sample data; reporting APIs are not connected.
-          </p>
+          {error && (
+            <p className="border border-error px-4 py-3 font-body text-body-md text-error" role="alert">
+              {error}
+            </p>
+          )}
 
-          <DashboardMetrics dateRange={dateRange} />
+          <DashboardMetrics
+            dateRange={dateRange}
+            metrics={dashboard?.metrics}
+            loading={loading}
+          />
 
           <section
             aria-label="Revenue and inventory analytics"
             className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
           >
-            <RevenueChart />
-            <CategoryMixPanel />
+            <RevenueChart
+              revenueByDay={dashboard?.revenueByDay || []}
+              range={dateRange}
+              loading={loading}
+              unavailable={!dashboard && !loading}
+            />
+            <CategoryMixPanel
+              categoryMix={dashboard?.categoryMix || []}
+              lowStockItems={dashboard?.lowStockItems || []}
+              loading={loading}
+              unavailable={!dashboard && !loading}
+            />
           </section>
 
-          <RecentOrders />
+          <RecentOrders
+            orders={dashboard?.recentOrders || []}
+            loading={loading}
+            unavailable={!dashboard && !loading}
+          />
 
           <section
             aria-label="Users and product operations"
             className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2"
           >
-            <UserOperations />
-            <ProductOperations />
+            <UserOperations
+              users={dashboard?.latestUsers || []}
+              loading={loading}
+              unavailable={!dashboard && !loading}
+            />
+            <ProductOperations
+              products={dashboard?.latestProducts || []}
+              loading={loading}
+              unavailable={!dashboard && !loading}
+            />
           </section>
 
         </main>

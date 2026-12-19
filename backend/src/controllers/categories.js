@@ -325,6 +325,104 @@ async function searchCategories(req, res, next) {
   }
 }
 
+async function getAdminCategories(req, res, next) {
+  try {
+    const page = Number(req.query.page ?? 1);
+    const limit = Number(req.query.limit ?? 10);
+    const skip = (page - 1) * limit;
+
+    if (
+      !Number.isSafeInteger(page) ||
+      !Number.isSafeInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return sendError(res, 400, "Invalid pagination parameters");
+    }
+
+    const filter = {};
+    const status = String(req.query.status || "all").toLowerCase();
+
+    if (status === "active") filter.isActive = true;
+    if (status === "inactive") filter.isActive = false;
+    if (status === "featured") filter.isFeatured = true;
+
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const keyword = req.query.search.trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { name: { $regex: keyword, $options: "i" } },
+        { description: { $regex: keyword, $options: "i" } },
+        { slug: { $regex: keyword, $options: "i" } }
+      ];
+    }
+
+    const [categories, totalCategories, activeCategories, featuredCategories] =
+      await Promise.all([
+        Category.find(filter)
+          .populate("parent", "name slug")
+          .sort({ sortOrder: 1, _id: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        Category.countDocuments(filter),
+        Category.countDocuments({ isActive: true }),
+        Category.countDocuments({ isFeatured: true, isActive: true })
+      ]);
+
+    const totalPages = Math.ceil(totalCategories / limit);
+    const results = createResponse(
+      categories.length ? "Categories retrieved successfully" : "No categories found",
+      categories.map(category => formatResponse(category))
+    );
+
+    results.pagination = {
+      currentPage: page,
+      limit,
+      totalCategories,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+      stats: {
+        totalCategories: activeCategories,
+        featuredCategories
+      }
+    };
+
+    return res.status(200).json(results);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getAdminCategoryById(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return sendError(res, 400, "Invalid category ID");
+    }
+
+    const category = await Category.findById(id)
+      .populate("parent", "name slug")
+      .lean();
+
+    if (!category) {
+      return sendError(res, 404, "Category not found");
+    }
+
+    return res.status(200).json(
+      createResponse(
+        "Category retrieved successfully",
+        formatResponse(category)
+      )
+    );
+  } catch (error) {
+    return next(error);
+  }
+}
+
 // Create category
 async function createCategory(req, res, next) {
   try {
@@ -604,5 +702,7 @@ module.exports = {
   createCategory,
   updateCategory,
   deleteCategory,
-  uploadCategoryImage
+  uploadCategoryImage,
+  getAdminCategories,
+  getAdminCategoryById,
 };

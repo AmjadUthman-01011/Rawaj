@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const ranges = [
   { value: "30d", label: "30d" },
   { value: "7d", label: "7d" },
@@ -47,17 +49,15 @@ export default function AdminTopbar({
           ))}
         </select>
 
-        <button
-          type="button"
-          disabled
-          title="Product creation form is not connected yet"
-          className="inline-flex shrink-0 items-center gap-1.5 bg-light-primary px-2 py-2.5 font-label text-label-sm uppercase tracking-widest text-light-on-primary opacity-60 sm:px-5"
+        <Link
+          href="/admin/products"
+          className="inline-flex shrink-0 items-center gap-1.5 bg-light-primary px-2 py-2.5 font-label text-label-sm uppercase tracking-widest text-light-on-primary transition-colors hover:bg-olive sm:px-5"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-            add
+            inventory_2
           </span>
-          <span className="hidden sm:inline">Add Piece</span>
-        </button>
+          <span className="hidden sm:inline">Products</span>
+        </Link>
       </div>
     </header>
   );

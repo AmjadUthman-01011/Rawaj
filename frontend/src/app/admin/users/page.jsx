@@ -14,6 +14,7 @@ import AdminSidebar from "../../../components/admin/AdminSidebar";
 import CreateUserPanel from "../../../components/admin/users/CreateUserPanel";
 import UsersDirectory from "../../../components/admin/users/UsersDirectory";
 import UsersStatistics from "../../../components/admin/users/UsersStatistics";
+import RoleGate from "../../../components/auth/RoleGate";
 
 const PAGE_SIZE = 10;
 const EMPTY_PAGINATION = {
@@ -153,6 +154,7 @@ export default function AdminUsersPage() {
   }
 
   return (
+    
     <div className="min-h-screen bg-light-surface text-light-on-surface lg:flex">
       {sidebarOpen && (
         <button

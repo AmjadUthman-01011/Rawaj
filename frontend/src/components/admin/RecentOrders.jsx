@@ -1,21 +1,30 @@
 "use client";
 
-import { useState } from "react";
-import { recentOrders } from "./dashboardData";
+import Link from "next/link";
 
-const filters = ["all", "processing", "shipped", "delivered"];
+function formatCurrency(cents, currency = "USD") {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+  }).format((Number(cents) || 0) / 100);
+}
 
-const statusStyles = {
-  processing: "bg-sand-light text-on-sand-light",
-  shipped: "bg-olive-tint text-on-olive-tint",
-  delivered: "bg-light-surface-container text-light-on-surface",
-};
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
-export default function RecentOrders() {
-  const [filter, setFilter] = useState("all");
-  const filteredOrders = filter === "all"
-    ? recentOrders
-    : recentOrders.filter((order) => order.status === filter);
+function statusStyle(status) {
+  if (status === "pending") return "bg-sand-light text-on-sand-light";
+  if (status === "cancelled") return "bg-error text-on-error";
+  if (status === "delivered") return "bg-light-surface-container text-light-on-surface";
+  return "bg-olive-tint text-on-olive-tint";
+}
+
+export default function RecentOrders({ orders, loading, unavailable }) {
 
   return (
     <section
@@ -32,23 +41,9 @@ export default function RecentOrders() {
             Recent Orders
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label="Filter orders">
-          {filters.map((status) => (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={filter === status}
-              onClick={() => setFilter(status)}
-              className={`px-3.5 py-1.5 font-label text-label-sm uppercase tracking-widest ${
-                filter === status
-                  ? "bg-light-primary text-light-on-primary"
-                  : "bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container"
-              }`}
-            >
-              {status === "all" ? "All" : status}
-            </button>
-          ))}
-        </div>
+        <Link href="/admin/orders" className="self-start border-b border-light-primary pb-1 font-label text-label-sm uppercase tracking-widest text-light-on-surface hover:text-olive sm:self-auto">
+          View All Orders
+        </Link>
       </div>
 
       <div className="overflow-x-auto">
@@ -67,34 +62,41 @@ export default function RecentOrders() {
             </tr>
           </thead>
           <tbody className="divide-y divide-light-outline-variant">
-            {filteredOrders.map((order) => (
+            {orders.map((order) => (
               <tr key={order.id}>
                 <td className="whitespace-nowrap py-4 pr-4 font-mono text-mono-sm tabular-nums text-light-on-surface">
-                  #{order.id}
+                  {order.orderNumber}
                 </td>
                 <td className="px-4 py-4 font-body text-body-md text-light-on-surface">
-                  {order.client}
+                  {order.customerName}
                 </td>
                 <td className="px-4 py-4 font-body text-body-md text-light-on-surface-variant">
-                  {order.pieces}
+                  {order.items.map((item) => item.name).join(", ")}
                 </td>
                 <td className="whitespace-nowrap px-4 py-4 font-mono text-mono-sm tabular-nums text-light-on-surface">
-                  ${order.total}
+                  {formatCurrency(order.total, order.currency)}
                 </td>
                 <td className="px-4 py-4">
-                  <span className={`inline-block px-2.5 py-1 font-label text-label-sm uppercase tracking-widest ${statusStyles[order.status]}`}>
+                  <span className={`inline-block px-2.5 py-1 font-label text-label-sm uppercase tracking-widest ${statusStyle(order.status)}`}>
                     {order.status}
                   </span>
                 </td>
                 <td className="whitespace-nowrap py-4 pl-4 text-right font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
-                  {order.date}
+                  {formatDate(order.createdAt)}
                 </td>
               </tr>
             ))}
-            {filteredOrders.length === 0 && (
+            {!loading && orders.length === 0 && (
               <tr>
                 <td colSpan={6} className="py-8 text-center text-light-on-surface-variant">
-                  No orders match this status.
+                  {unavailable ? "Recent orders are unavailable." : "No recent orders."}
+                </td>
+              </tr>
+            )}
+            {loading && (
+              <tr>
+                <td colSpan={6} role="status" className="py-8 text-center text-light-on-surface-variant">
+                  Loading recent orders...
                 </td>
               </tr>
             )}

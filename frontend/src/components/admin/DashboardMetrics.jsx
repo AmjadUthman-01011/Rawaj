@@ -1,9 +1,25 @@
 import MetricCard from "./MetricCard";
-import { metricRanges } from "./dashboardData";
 
-export default function DashboardMetrics({ dateRange }) {
-  const range = metricRanges[dateRange] || metricRanges["30d"];
+function formatCurrency(cents) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format((Number(cents) || 0) / 100);
+}
 
+export default function DashboardMetrics({ metrics, dateRange, loading }) {
+  const unavailable = !metrics && !loading;
+  const value = (metric) => loading || unavailable
+    ? "—"
+    : Number(metrics?.[metric] || 0).toLocaleString();
+  const newUsersBadge = loading || unavailable
+    ? "—"
+    : `${Number(metrics?.newUsers || 0).toLocaleString()} NEW`;
+  const lowStockBadge = loading || unavailable
+    ? "—"
+    : `${Number(metrics?.lowStockProducts || 0).toLocaleString()} LOW`;
+  const ordersBadge = loading || unavailable ? "—" : dateRange.toUpperCase();
   return (
     <section
       aria-label="Key Performance Metrics"
@@ -12,29 +28,30 @@ export default function DashboardMetrics({ dateRange }) {
       <MetricCard
         label="Total Users"
         icon="group"
-        value={range.users}
-        change="+12.4%"
-        detail="142 new members this month"
+        value={value("totalUsers")}
+        change={newUsersBadge}
+        detail={unavailable ? "Metrics unavailable" : `New registrations in ${dateRange.toUpperCase()}`}
       />
       <MetricCard
         label="Products"
         icon="inventory_2"
-        value="64"
-        change="62 IN STOCK"
-        detail="2 low stock alerts active"
+        value={value("totalProducts")}
+        change={lowStockBadge}
+        detail={unavailable ? "Metrics unavailable" : `${Number(metrics?.outOfStockProducts || 0).toLocaleString()} out of stock`}
       />
       <MetricCard
         label="Categories"
         icon="category"
-        value="06"
-        detail="Top: Outerwear (38% share)"
+        value={value("totalCategories")}
+        change={unavailable ? "—" : "ACTIVE"}
+        detail={unavailable ? "Metrics unavailable" : "Active catalog categories"}
       />
       <MetricCard
         label="Orders"
         icon="receipt_long"
-        value={range.orders}
-        change="+8.4%"
-        detail={range.revenue}
+        value={value("totalOrders")}
+        change={ordersBadge}
+        detail={unavailable ? "Metrics unavailable" : `Non-cancelled revenue: ${loading ? "—" : formatCurrency(metrics?.revenueCents)}`}
       />
     </section>
   );

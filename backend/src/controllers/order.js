@@ -5,6 +5,7 @@ const Order = require("../models/order");
 const Product = require("../models/product");
 
 const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
+const PAYMENT_STATUSES = ["unpaid", "paid", "refunded"];
 const ORDER_TRANSITIONS = {
   pending: ["confirmed", "cancelled"],
   confirmed: ["shipped", "cancelled"],
@@ -110,7 +111,11 @@ function normalizeOrderInput(body) {
   return { customer, shippingAddress, customerNote };
 }
 
-function publicOrder(order, { includeCustomer = true, includeAddress = true } = {}) {
+function publicOrder(order, {
+  includeCustomer = true,
+  includeAddress = true,
+  includeCustomerNote = false,
+} = {}) {
   const value = typeof order.toObject === "function" ? order.toObject() : order;
   const result = {
     id: String(value._id),
@@ -139,6 +144,7 @@ function publicOrder(order, { includeCustomer = true, includeAddress = true } = 
 
   if (includeCustomer) result.customer = value.customer;
   if (includeAddress) result.shippingAddress = value.shippingAddress;
+  if (includeCustomerNote) result.customerNote = value.customerNote || "";
   return result;
 }
 
@@ -307,14 +313,25 @@ async function getOrders(req, res, next) {
     }
     filter.status = req.query.status;
   }
+  if (typeof req.query.search === "string" && req.query.search.trim()) {
+    const keyword = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { orderNumber: { $regex: keyword, $options: "i" } },
+      { "customer.fullName": { $regex: keyword, $options: "i" } },
+      { "customer.email": { $regex: keyword, $options: "i" } },
+    ];
+  }
 
   try {
-    const [orders, totalOrders] = await Promise.all([
+    const [orders, totalOrders, allOrders, pendingOrders, unpaidCodOrders] = await Promise.all([
       Order.find(filter)
         .sort({ createdAt: -1 })
         .skip(pagination.skip)
         .limit(pagination.limit),
       Order.countDocuments(filter),
+      Order.countDocuments(),
+      Order.countDocuments({ status: "pending" }),
+      Order.countDocuments({ paymentMethod: "cod", paymentStatus: "unpaid" }),
     ]);
     const totalPages = Math.ceil(totalOrders / pagination.limit);
     return respond(
@@ -330,6 +347,11 @@ async function getOrders(req, res, next) {
         totalPages,
         hasNextPage: pagination.page < totalPages,
         hasPreviousPage: pagination.page > 1,
+        stats: {
+          totalOrders: allOrders,
+          pendingOrders,
+          unpaidCodOrders,
+        },
       }
     );
   } catch (error) {
@@ -344,7 +366,12 @@ async function getOrderById(req, res, next) {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return respond(res, 404, "Order not found");
-    return respond(res, 200, "Order retrieved successfully", publicOrder(order));
+    return respond(
+      res,
+      200,
+      "Order retrieved successfully",
+      publicOrder(order, { includeCustomerNote: true })
+    );
   } catch (error) {
     return next(error);
   }
@@ -401,8 +428,14 @@ async function updateOrderStatus(req, res, next) {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) {
     return respond(res, 400, "Invalid order ID");
   }
-  if (!ORDER_STATUSES.includes(req.body?.status)) {
-    return respond(res, 400, "Invalid order status");
+  const nextStatus = req.body?.status;
+  const nextPaymentStatus = req.body?.paymentStatus;
+  if (
+    (nextStatus === undefined && nextPaymentStatus === undefined) ||
+    (nextStatus !== undefined && !ORDER_STATUSES.includes(nextStatus)) ||
+    (nextPaymentStatus !== undefined && !PAYMENT_STATUSES.includes(nextPaymentStatus))
+  ) {
+    return respond(res, 400, "Invalid order or payment status");
   }
 
   const session = await mongoose.startSession();
@@ -411,15 +444,16 @@ async function updateOrderStatus(req, res, next) {
     await session.withTransaction(async () => {
       order = await Order.findById(req.params.id).session(session);
       if (!order) throw httpError(404, "Order not found");
-      if (order.status !== req.body.status &&
-          !ORDER_TRANSITIONS[order.status]?.includes(req.body.status)) {
-        throw httpError(409, `Cannot change an order from ${order.status} to ${req.body.status}`);
+      if (nextStatus !== undefined && order.status !== nextStatus &&
+          !ORDER_TRANSITIONS[order.status]?.includes(nextStatus)) {
+        throw httpError(409, `Cannot change an order from ${order.status} to ${nextStatus}`);
       }
 
-      if (req.body.status === "cancelled" && order.status !== "cancelled") {
+      if (nextStatus === "cancelled" && order.status !== "cancelled") {
         await restoreOrderStock(order, session);
       }
-      order.status = req.body.status;
+      if (nextStatus !== undefined) order.status = nextStatus;
+      if (nextPaymentStatus !== undefined) order.paymentStatus = nextPaymentStatus;
       await order.save({ session });
     });
     return respond(res, 200, "Order status updated successfully", publicOrder(order));

@@ -92,6 +92,14 @@ accepts `{ "isActive": boolean }`. `DELETE /api/admin/users/:id` removes users
 without order history; accounts with order history should be suspended instead.
 The current or last active administrator cannot be suspended or deleted.
 
+## Admin dashboard
+
+`GET /api/admin/dashboard?range=7d|30d|qtd` requires an authenticated admin
+session. It returns live user, product, category, and order metrics, revenue
+aggregated by day for the selected period, category product mix, low-stock
+products, recent orders, and the latest users and products. Cancelled orders
+are excluded from revenue.
+
 For Atlas connection failures, confirm the cluster is active, the database user
 has access to the database, and the public IP of the machine running this API
 is present in the Atlas Network Access IP Access List. The connection timeout

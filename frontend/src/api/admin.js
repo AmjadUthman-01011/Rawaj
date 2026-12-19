@@ -1,5 +1,9 @@
 import api from "./axios";
 
+export async function getAdminDashboard(range = "30d") {
+  return (await api.get("/admin/dashboard", { params: { range } })).data;
+}
+
 // Product catalog
 export async function getProducts(params = {}) {
   const hasSearch = typeof params.search === "string" && params.search.trim();
@@ -42,6 +46,14 @@ export async function getCategories(params = {}) {
   return (await api.get("/categories", { params })).data;
 }
 
+export async function getAdminCategories(params = {}) {
+  return (await api.get("/admin/categories", { params })).data;
+}
+
+export async function getAdminCategory(id) {
+  return (await api.get(`/admin/categories/${encodeURIComponent(id)}`)).data;
+}
+
 export async function getCategory(id) {
   return (await api.get(`/categories/${encodeURIComponent(id)}`)).data;
 }
@@ -77,8 +89,11 @@ export async function getOrderById(id) {
   return (await api.get(`/orders/${encodeURIComponent(id)}`)).data;
 }
 
-export async function updateOrderStatus(id, status) {
-  return (await api.put(`/orders/${encodeURIComponent(id)}/status`, { status })).data;
+export async function updateOrderStatus(id, status, paymentStatus) {
+  return (await api.put(`/orders/${encodeURIComponent(id)}/status`, {
+    status,
+    paymentStatus,
+  })).data;
 }
 
 export async function deleteOrder(id) {

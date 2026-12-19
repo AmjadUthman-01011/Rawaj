@@ -1,11 +1,4 @@
-import { categoryMix } from "./dashboardData";
-
-const lowStockItems = [
-  { name: "Double-Faced Overcoat (L)", quantity: "2 LEFT" },
-  { name: "Linen Overshirt (Sand M)", quantity: "4 LEFT" },
-];
-
-export default function CategoryMixPanel() {
+export default function CategoryMixPanel({ categoryMix, lowStockItems, loading, unavailable }) {
   return (
     <section
       id="categories-stats"
@@ -22,7 +15,7 @@ export default function CategoryMixPanel() {
               <div className="flex justify-between font-body text-body-md">
                 <span>{category.name}</span>
                 <span className="font-mono text-mono-sm tabular-nums">
-                  {category.share}%
+                  {category.share}% · {category.count} products
                 </span>
               </div>
               <div
@@ -40,6 +33,16 @@ export default function CategoryMixPanel() {
               </div>
             </div>
           ))}
+          {!loading && categoryMix.length === 0 && (
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              {unavailable ? "Category data is unavailable." : "No active products to report by category."}
+            </p>
+          )}
+          {loading && (
+            <p className="font-body text-body-md text-light-on-surface-variant" role="status">
+              Loading category mix...
+            </p>
+          )}
         </div>
       </div>
 
@@ -56,10 +59,15 @@ export default function CategoryMixPanel() {
               {item.name}
             </span>
             <span className="shrink-0 font-mono text-mono-sm tabular-nums text-error">
-              {item.quantity}
+              {item.stock} LEFT
             </span>
           </div>
         ))}
+        {!loading && lowStockItems.length === 0 && (
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            {unavailable ? "Inventory data is unavailable." : "No active low-stock products."}
+          </p>
+        )}
       </div>
     </section>
   );
