@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import AdminCategoryDetail from "../../../../components/admin/categories/AdminCategoryDetail";
 
+export const instant = false;
+
 export default function AdminCategoryPage({ params }) {
   return (
     <Suspense

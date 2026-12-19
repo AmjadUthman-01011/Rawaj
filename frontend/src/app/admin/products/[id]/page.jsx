@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import AdminProductDetail from "../../../../components/admin/products/AdminProductDetail";
 
+export const instant = false;
+
 export default function AdminProductPage({ params }) {
   return (
     <Suspense
