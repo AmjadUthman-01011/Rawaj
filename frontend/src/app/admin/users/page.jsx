@@ -14,7 +14,6 @@ import AdminSidebar from "../../../components/admin/AdminSidebar";
 import CreateUserPanel from "../../../components/admin/users/CreateUserPanel";
 import UsersDirectory from "../../../components/admin/users/UsersDirectory";
 import UsersStatistics from "../../../components/admin/users/UsersStatistics";
-import RoleGate from "../../../components/auth/RoleGate";
 
 const PAGE_SIZE = 10;
 const EMPTY_PAGINATION = {
