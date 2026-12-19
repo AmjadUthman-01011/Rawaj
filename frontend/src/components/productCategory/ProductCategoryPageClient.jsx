@@ -25,19 +25,15 @@ export default function ProductCategoryPageClient({ categoryId }) {
     async function fetchCategoryProducts() {
       try {
         const categoryResult = await getCategoryById(categoryId);
-        const productResult = await getProductsByCategory(categoryResult.data.slug, page, PAGE_SIZE);
-        console.log("ProductCategoryPageClient fetchCategoryProducts categoryResult:", categoryResult);
-        if (
-          !categoryResult.success ||
-          !categoryResult.data ||
-          !productResult.success ||
-          !Array.isArray(productResult.data)
-        ) {
+        if (!categoryResult?.success || !categoryResult.data) {
           throw new Error(
-            categoryResult.message ||
-              productResult.message ||
-              "Unable to load this category."
+            categoryResult?.message || "Unable to load this category."
           );
+        }
+
+        const productResult = await getProductsByCategory(categoryResult.data.slug, page, PAGE_SIZE);
+        if (!productResult?.success || !Array.isArray(productResult.data)) {
+          throw new Error(productResult?.message || "Unable to load products in this category.");
         }
 
         if (active) {

@@ -45,9 +45,11 @@ export default function OrderInspector({
   status,
   paymentStatus,
   busy,
+  deleting,
   onStatusChange,
   onPaymentStatusChange,
   onSave,
+  onDelete,
 }) {
   if (!order) {
     return (
@@ -219,6 +221,25 @@ export default function OrderInspector({
               </div>
             ))}
           </section>
+
+          {["pending", "cancelled"].includes(order.status) && (
+            <section className="flex flex-col gap-3 border border-error/40 bg-light-surface p-5">
+              <h3 className="font-label text-label-sm uppercase tracking-widest text-error">
+                Delete Order
+              </h3>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Only pending or cancelled orders can be deleted.
+              </p>
+              <button
+                type="button"
+                onClick={onDelete}
+                disabled={busy || deleting}
+                className="w-full border border-error px-4 py-2.5 font-label text-label-sm uppercase tracking-widest text-error transition-colors hover:bg-error hover:text-on-error disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Delete Order"}
+              </button>
+            </section>
+          )}
         </aside>
       </div>
     </section>

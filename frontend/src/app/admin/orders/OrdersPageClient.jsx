@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { getErrorMessage } from "../../../api/errors";
 import {
+  deleteOrder,
   getAllOrders,
   getOrderById,
   updateOrderStatus,
 } from "../../../api/admin";
 import AdminSidebar from "../../../components/admin/AdminSidebar";
+import ConfirmActionDialog from "../../../components/admin/ConfirmActionDialog";
 import OrdersDirectory from "../../../components/admin/orders/OrdersDirectory";
 import OrderInspector from "../../../components/admin/orders/OrderInspector";
 import OrdersStatistics from "../../../components/admin/orders/OrdersStatistics";
@@ -44,6 +46,9 @@ export default function AdminOrdersPage() {
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
+  const [deletingOrder, setDeletingOrder] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -146,6 +151,49 @@ export default function AdminOrdersPage() {
     }
   }
 
+  function requestDeleteOrder() {
+    setDeleteError("");
+    setConfirmDelete(true);
+  }
+
+  async function handleDeleteOrder() {
+    if (!selectedOrder) return;
+    setDeletingOrder(true);
+    setDeleteError("");
+    setError("");
+    try {
+      const response = await deleteOrder(getOrderId(selectedOrder));
+      if (!response?.success) {
+        throw new Error(response?.message || "Unable to delete this order.");
+      }
+
+      const nextPage = orders.length === 1 && page > 1 ? page - 1 : page;
+      setConfirmDelete(false);
+      setSelectedOrder(null);
+      setSelectedOrderId("");
+      setOrderStatus("");
+      setPaymentStatus("");
+      setOrders([]);
+      setNotice(response.message || "Order deleted.");
+
+      if (nextPage !== page) {
+        setPage(nextPage);
+      } else {
+        await loadOrders({ page: nextPage });
+      }
+    } catch (requestError) {
+      setDeleteError(getErrorMessage(requestError, "Unable to delete this order."));
+    } finally {
+      setDeletingOrder(false);
+    }
+  }
+
+  function closeDeleteDialog() {
+    if (deletingOrder) return;
+    setConfirmDelete(false);
+    setDeleteError("");
+  }
+
   function changeStatus(nextStatus) {
     setStatus(nextStatus);
     setPage(1);
@@ -222,13 +270,26 @@ export default function AdminOrdersPage() {
               status={orderStatus}
               paymentStatus={paymentStatus}
               busy={savingStatus || loadingOrder}
+              deleting={deletingOrder}
               onStatusChange={setOrderStatus}
               onPaymentStatusChange={setPaymentStatus}
               onSave={handleSaveOrder}
+              onDelete={requestDeleteOrder}
             />
           )}
         </main>
       </div>
+      <ConfirmActionDialog
+        open={confirmDelete}
+        title="Delete order?"
+        message={selectedOrder
+          ? `Permanently delete order ${selectedOrder.orderNumber}?${selectedOrder.status === "pending" ? " Inventory will be restored." : ""} This action cannot be undone.`
+          : ""}
+        busy={deletingOrder}
+        error={deleteError}
+        onConfirm={handleDeleteOrder}
+        onClose={closeDeleteDialog}
+      />
     </div>
   );
 }

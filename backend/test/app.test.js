@@ -10,7 +10,10 @@ const adminRoutes = require("../src/routes/adminRoutes");
 const { requireAuth } = require("../src/middlewares/auth/auth");
 const { orderLimiter, trackingLimiter } = require("../src/middlewares/auth/rateLimiters");
 const Order = require("../src/models/order");
+const Product = require("../src/models/product");
+const Category = require("../src/models/category");
 const orderController = require("../src/controllers/order");
+const productController = require("../src/controllers/products");
 const adminDashboardController = require("../src/controllers/adminDashboard");
 const formatCatalogItem = require("../src/utils/helper/formatProduct");
 
@@ -42,6 +45,73 @@ test("category images are returned as absolute URLs", () => {
       process.env.BASE_URL = originalBaseUrl;
     }
   }
+});
+
+test("category product lookup matches products stored by category name", async () => {
+  const originalCategoryFindOne = Category.findOne;
+  const originalProductFind = Product.find;
+  const originalProductCountDocuments = Product.countDocuments;
+  let productFilter;
+
+  Category.findOne = (query) => ({
+    select() {
+      return this;
+    },
+    async lean() {
+      return query.slug
+        ? { name: "Men's Wear", slug: "menswear" }
+        : null;
+    },
+  });
+  Product.find = (query) => {
+    productFilter = query;
+    return {
+      sort() {
+        return this;
+      },
+      skip() {
+        return this;
+      },
+      limit() {
+        return this;
+      },
+      async lean() {
+        return [];
+      },
+    };
+  };
+  Product.countDocuments = async () => 0;
+
+  const response = {
+    statusCode: null,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return body;
+    },
+  };
+
+  try {
+    await productController.getProductsByCategory(
+      { params: { category: "menswear" }, query: {} },
+      response,
+      () => assert.fail("Category product lookup should be handled")
+    );
+  } finally {
+    Category.findOne = originalCategoryFindOne;
+    Product.find = originalProductFind;
+    Product.countDocuments = originalProductCountDocuments;
+  }
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.success, true);
+  assert.equal(productFilter.isActive, true);
+  assert.ok(productFilter.category.$in.some((value) => value.test("Men's Wear")));
+  assert.ok(productFilter.category.$in.some((value) => value.test("menswear")));
 });
 
 test("admin dashboard rejects unsupported date ranges", async () => {

@@ -12,6 +12,7 @@ import {
   uploadCategoryImage,
 } from "../../../api/admin";
 import AdminSidebar from "../AdminSidebar";
+import ConfirmActionDialog from "../ConfirmActionDialog";
 import CategoryDetailsPanel from "./CategoryDetailsPanel";
 import CategoryImagePanel from "./CategoryImagePanel";
 import CategoryManagementPanels from "./CategoryManagementPanels";
@@ -49,6 +50,8 @@ export default function AdminCategoryDetail({ id }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [error, setError] = useState("");
   const [parentError, setParentError] = useState("");
   const [notice, setNotice] = useState("");
@@ -165,12 +168,16 @@ export default function AdminCategoryDetail({ id }) {
     }
   }
 
+  function requestDelete() {
+    setDeleteError("");
+    setConfirmDelete(true);
+  }
+
   async function handleDelete() {
-    if (!category || !window.confirm(`Permanently delete ${category.name}? This action cannot be undone.`)) {
-      return;
-    }
+    if (!category) return;
     setDeleting(true);
     setError("");
+    setDeleteError("");
     setNotice("");
     try {
       const response = await deleteCategory(id);
@@ -179,9 +186,15 @@ export default function AdminCategoryDetail({ id }) {
       }
       router.push("/admin/categories");
     } catch (requestError) {
-      setError(getErrorMessage(requestError, "Unable to delete this category."));
+      setDeleteError(getErrorMessage(requestError, "Unable to delete this category."));
       setDeleting(false);
     }
+  }
+
+  function closeDeleteDialog() {
+    if (deleting) return;
+    setConfirmDelete(false);
+    setDeleteError("");
   }
 
   return (
@@ -286,7 +299,7 @@ export default function AdminCategoryDetail({ id }) {
                   category={category}
                   draft={draft}
                   onChange={changeDraft}
-                  onDelete={handleDelete}
+                  onDelete={requestDelete}
                   deleting={deleting}
                   saving={saving}
                 />
@@ -305,6 +318,15 @@ export default function AdminCategoryDetail({ id }) {
           )}
         </main>
       </div>
+      <ConfirmActionDialog
+        open={confirmDelete}
+        title="Delete category?"
+        message={category ? `Permanently delete "${category.name}"? Categories with products or subcategories cannot be deleted.` : ""}
+        busy={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={closeDeleteDialog}
+      />
     </div>
   );
 }

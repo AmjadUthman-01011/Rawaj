@@ -1,9 +1,14 @@
 const Product = require("../models/product");
+const Category = require("../models/category");
 const slugify = require("slugify");
 const productValidator = require("../utils/validators/productValidator");
 const formatProductData = require("../utils/helper/formatProduct");
 const mongoose = require("mongoose");
 const path = require("path");
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 async function getAllProducts(_req, res, next) {
   const results = {
@@ -175,8 +180,38 @@ async function getProductsByCategory(_req, res, next) {
     }
 
     const skip = (page - 1) * limit;
-    const { category } = _req.params;
-    const filter = { isActive: true, category };
+    const category = String(_req.params.category || "").trim();
+    const categoryRegex = new RegExp(`^${escapeRegex(category)}$`, "i");
+    let categoryRecord = await Category.findOne({
+      isActive: true,
+      slug: category.toLowerCase(),
+    }).select("name slug").lean();
+
+    if (!categoryRecord && mongoose.isObjectIdOrHexString(category)) {
+      categoryRecord = await Category.findOne({
+        _id: category,
+        isActive: true,
+      }).select("name slug").lean();
+    }
+
+    if (!categoryRecord && category) {
+      categoryRecord = await Category.findOne({
+        isActive: true,
+        name: categoryRegex,
+      }).select("name slug").lean();
+    }
+
+    const filter = {
+      isActive: true,
+      category: categoryRecord
+        ? {
+            $in: [
+              new RegExp(`^${escapeRegex(categoryRecord.name)}$`, "i"),
+              new RegExp(`^${escapeRegex(categoryRecord.slug)}$`, "i"),
+            ],
+          }
+        : categoryRegex,
+    };
 
     const [products, totalProducts] = await Promise.all([
       Product.find(filter)

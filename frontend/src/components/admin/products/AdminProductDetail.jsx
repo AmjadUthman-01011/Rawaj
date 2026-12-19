@@ -12,6 +12,7 @@ import {
 } from "../../../api/admin";
 import { getAllCategories } from "../../../api/categories";
 import AdminSidebar from "../AdminSidebar";
+import ConfirmActionDialog from "../ConfirmActionDialog";
 import ProductDetailsPanel from "./ProductDetailsPanel";
 import ProductImagesPanel from "./ProductImagesPanel";
 import ProductVariantsPanel from "./ProductVariantsPanel";
@@ -103,6 +104,8 @@ export default function AdminProductDetail({ id }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [error, setError] = useState("");
   const [categoryError, setCategoryError] = useState("");
   const [notice, setNotice] = useState("");
@@ -267,12 +270,16 @@ export default function AdminProductDetail({ id }) {
     setUploading(false);
   }
 
+  function requestDelete() {
+    setDeleteError("");
+    setConfirmDelete(true);
+  }
+
   async function handleDelete() {
-    if (!product || !window.confirm(`Permanently delete ${product.name}? This action cannot be undone.`)) {
-      return;
-    }
+    if (!product) return;
     setDeleting(true);
     setError("");
+    setDeleteError("");
     setNotice("");
     try {
       const response = await deleteProduct(id);
@@ -281,9 +288,15 @@ export default function AdminProductDetail({ id }) {
       }
       router.push("/admin/products");
     } catch (requestError) {
-      setError(getErrorMessage(requestError, "Unable to delete this product."));
+      setDeleteError(getErrorMessage(requestError, "Unable to delete this product."));
       setDeleting(false);
     }
+  }
+
+  function closeDeleteDialog() {
+    if (deleting) return;
+    setConfirmDelete(false);
+    setDeleteError("");
   }
 
   return (
@@ -399,7 +412,7 @@ export default function AdminProductDetail({ id }) {
                   </p>
                   <button
                     type="button"
-                    onClick={handleDelete}
+                    onClick={requestDelete}
                     disabled={deleting || saving}
                     className="w-full border border-error px-4 py-2.5 font-label text-label-sm uppercase tracking-widest text-error transition-colors hover:bg-error hover:text-on-error disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -421,6 +434,15 @@ export default function AdminProductDetail({ id }) {
           )}
         </main>
       </div>
+      <ConfirmActionDialog
+        open={confirmDelete}
+        title="Delete product?"
+        message={product ? `Permanently delete "${product.name}"? This action cannot be undone.` : ""}
+        busy={deleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={closeDeleteDialog}
+      />
     </div>
   );
 }

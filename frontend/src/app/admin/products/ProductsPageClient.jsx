@@ -12,6 +12,7 @@ import {
 } from "../../../api/admin";
 import { getAllCategories } from "../../../api/categories";
 import AdminSidebar from "../../../components/admin/AdminSidebar";
+import ConfirmActionDialog from "../../../components/admin/ConfirmActionDialog";
 import ProductCreatePanel from "../../../components/admin/products/ProductCreatePanel";
 import ProductsDirectory, {
   getStockStatus,
@@ -45,6 +46,8 @@ export default function AdminProductsPage() {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [creating, setCreating] = useState(false);
   const [busyProductId, setBusyProductId] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
   const [error, setError] = useState("");
   const [categoryError, setCategoryError] = useState("");
   const [notice, setNotice] = useState("");
@@ -182,12 +185,18 @@ export default function AdminProductsPage() {
     }
   }
 
-  async function handleDelete(product) {
-    if (!window.confirm(`Delete ${product.name}? This action cannot be undone.`)) return;
+  function handleDelete(product) {
+    setDeleteTarget(product);
+    setDeleteError("");
+  }
 
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    const product = deleteTarget;
     const productId = getProductId(product);
     setBusyProductId(productId);
     setError("");
+    setDeleteError("");
     setNotice("");
     try {
       const response = await deleteProduct(productId);
@@ -195,16 +204,23 @@ export default function AdminProductsPage() {
         throw new Error(response?.message || "Unable to delete this product.");
       }
       setNotice(response.message || "Product deleted.");
+      setDeleteTarget(null);
       if (products.length === 1 && page > 1) {
         setPage((currentPage) => currentPage - 1);
       } else {
         await loadProducts();
       }
     } catch (requestError) {
-      setError(getErrorMessage(requestError, "Unable to delete this product."));
+      setDeleteError(getErrorMessage(requestError, "Unable to delete this product."));
     } finally {
       setBusyProductId("");
     }
+  }
+
+  function closeDeleteDialog() {
+    if (busyProductId) return;
+    setDeleteTarget(null);
+    setDeleteError("");
   }
 
   function changeStatus(nextStatus) {
@@ -311,6 +327,15 @@ export default function AdminProductsPage() {
           />
         </main>
       </div>
+      <ConfirmActionDialog
+        open={Boolean(deleteTarget)}
+        title="Delete product?"
+        message={deleteTarget ? `Permanently delete "${deleteTarget.name}"? This action cannot be undone.` : ""}
+        busy={Boolean(busyProductId)}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onClose={closeDeleteDialog}
+      />
     </div>
   );
 }

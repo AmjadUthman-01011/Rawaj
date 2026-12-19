@@ -11,6 +11,7 @@ import {
   uploadCategoryImage,
 } from "../../../api/admin";
 import AdminSidebar from "../../../components/admin/AdminSidebar";
+import ConfirmActionDialog from "../../../components/admin/ConfirmActionDialog";
 import CategoryCreatePanel from "../../../components/admin/categories/CategoryCreatePanel";
 import CategoriesDirectory from "../../../components/admin/categories/CategoriesDirectory";
 import CategoriesStatistics from "../../../components/admin/categories/CategoriesStatistics";
@@ -41,6 +42,8 @@ export default function AdminCategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [busyCategoryId, setBusyCategoryId] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -169,12 +172,18 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  async function handleDelete(category) {
-    if (!window.confirm(`Delete ${category.name}? This action cannot be undone.`)) return;
+  function handleDelete(category) {
+    setDeleteTarget(category);
+    setDeleteError("");
+  }
 
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    const category = deleteTarget;
     const categoryId = getCategoryId(category);
     setBusyCategoryId(categoryId);
     setError("");
+    setDeleteError("");
     setNotice("");
     try {
       const response = await deleteCategory(categoryId);
@@ -182,16 +191,23 @@ export default function AdminCategoriesPage() {
         throw new Error(response?.message || "Unable to delete category.");
       }
       setNotice(response.message || "Category deleted.");
+      setDeleteTarget(null);
       if (categories.length === 1 && page > 1) {
         setPage((currentPage) => currentPage - 1);
       } else {
         await loadCategories();
       }
     } catch (requestError) {
-      setError(getErrorMessage(requestError, "Unable to delete category."));
+      setDeleteError(getErrorMessage(requestError, "Unable to delete category."));
     } finally {
       setBusyCategoryId("");
     }
+  }
+
+  function closeDeleteDialog() {
+    if (busyCategoryId) return;
+    setDeleteTarget(null);
+    setDeleteError("");
   }
 
   function changeStatus(nextStatus) {
@@ -258,6 +274,15 @@ export default function AdminCategoriesPage() {
           />
         </main>
       </div>
+      <ConfirmActionDialog
+        open={Boolean(deleteTarget)}
+        title="Delete category?"
+        message={deleteTarget ? `Permanently delete "${deleteTarget.name}"? Categories with products or subcategories cannot be deleted.` : ""}
+        busy={Boolean(busyCategoryId)}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onClose={closeDeleteDialog}
+      />
     </div>
   );
 }
