@@ -111,6 +111,42 @@ async function getProductById(_req, res, next) {
   }
 }
 
+async function getAdminProductById(_req, res, next) {
+  const results = {
+    data: null,
+    error: null,
+    success: true,
+    message: "Product retrieved successfully"
+  };
+
+  try {
+    const { id } = _req.params;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      results.success = false;
+      results.message = "Invalid product ID";
+      results.error = {
+        id: "Invalid MongoDB ObjectId"
+      };
+
+      return res.status(400).json(results);
+    }
+
+    const product = await Product.findById(id).lean();
+
+    if (!product) {
+      results.success = false;
+      results.message = "Product not found";
+      return res.status(404).json(results);
+    }
+
+    results.data = formatProductData(product);
+    return res.status(200).json(results);
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function getProductsByCategory(_req, res, next) {
   const results = {
       data:[],
@@ -556,6 +592,7 @@ async function uploadProductImage(_req, res, next) {
 
 module.exports = { getAllProducts, 
                     getProductById, 
+                    getAdminProductById,
                     getProductsByCategory, 
                     searchProducts, 
                     createProduct, 

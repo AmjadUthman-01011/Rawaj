@@ -122,7 +122,7 @@ test("standalone MongoDB transaction errors return a setup message", () => {
   assert.match(response.body.message, /replica set/i);
 });
 
-test("admin user directory routes are protected by authentication and admin role", () => {
+test("admin routes are protected by authentication and admin role", () => {
   const [authLayer, roleLayer] = adminRoutes.stack;
   assert.equal(authLayer.handle, requireAuth);
   assert.equal(roleLayer.handle.name, "roleGuard");
@@ -134,6 +134,7 @@ test("admin user directory routes are protected by authentication and admin role
       Object.keys(route.methods).find((method) => route.methods[method]),
     ]),
     [
+      ["/products/:id", "get"],
       ["/users", "get"],
       ["/users", "post"],
       ["/users/:id/status", "patch"],

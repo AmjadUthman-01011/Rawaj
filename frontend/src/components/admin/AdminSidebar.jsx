@@ -9,7 +9,7 @@ import { getErrorMessage } from "../../api/errors";
 const navigation = [
   { label: "Overview", href: "/admin", icon: "dashboard", activeKey: "overview" },
   { label: "Users", href: "/admin/users", icon: "group", activeKey: "users" },
-  { label: "Products", href: "/admin#products-ops", icon: "inventory_2", activeKey: "products" },
+  { label: "Products", href: "/admin/products", icon: "inventory_2", activeKey: "products" },
   { label: "Categories", href: "/admin#categories-stats", icon: "category", activeKey: "categories" },
   { label: "Orders", href: "/admin#recent-orders", icon: "receipt_long", activeKey: "orders" },
 ];

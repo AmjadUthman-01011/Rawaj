@@ -2,11 +2,17 @@ import api from "./axios";
 
 // Product catalog
 export async function getProducts(params = {}) {
-  return (await api.get("/products", { params })).data;
+  const hasSearch = typeof params.search === "string" && params.search.trim();
+  const endpoint = hasSearch ? "/products/search" : "/products";
+  return (await api.get(endpoint, { params })).data;
 }
 
 export async function getProduct(id) {
   return (await api.get(`/products/${encodeURIComponent(id)}`)).data;
+}
+
+export async function getAdminProduct(id) {
+  return (await api.get(`/admin/products/${encodeURIComponent(id)}`)).data;
 }
 
 export async function createProduct(product) {
