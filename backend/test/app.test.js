@@ -210,6 +210,61 @@ test("customer order history requires authentication while guest tracking is rat
   assert.equal(trackRoute.route.stack[1].handle.name, "trackOrder");
 });
 
+test("customer order history only retrieves orders belonging to the authenticated user", async () => {
+  const originalFind = Order.find;
+  const originalCountDocuments = Order.countDocuments;
+  const userId = "authenticated-user-id";
+  const filters = [];
+
+  Order.find = (filter) => {
+    filters.push(filter);
+    return {
+      sort() {
+        return this;
+      },
+      skip() {
+        return this;
+      },
+      limit() {
+        return this;
+      },
+      then(resolve, reject) {
+        return Promise.resolve([]).then(resolve, reject);
+      },
+    };
+  };
+  Order.countDocuments = async (filter) => {
+    filters.push(filter);
+    return 0;
+  };
+
+  const response = {
+    statusCode: null,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return body;
+    },
+  };
+
+  try {
+    await orderController.getMyOrders({ user: { id: userId }, query: {} }, response, (error) => {
+      assert.ifError(error);
+    });
+  } finally {
+    Order.find = originalFind;
+    Order.countDocuments = originalCountDocuments;
+  }
+
+  assert.deepEqual(filters, [{ user: userId }, { user: userId }]);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.body.data, []);
+});
+
 test("order customer schema requires one full name instead of separate name parts", () => {
   const customerSchema = Order.schema.path("customer").schema;
 

@@ -33,7 +33,7 @@ export default function Header({activeIndex, bagActive = false }) {
   ...(role === "guest" ? [["Sign in", "/sign-in"]] : []),
 
   ...(role === "user" || role === "admin"
-    ? [["My orders", "/account/orders"]]
+    ? [["My orders", "/my-orders"]]
     : []),
 
   ...(role === "admin" ? [["Admin", "/admin"]] : []),
