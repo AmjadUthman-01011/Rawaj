@@ -1,6 +1,7 @@
 import { getFeaturedCategories } from "../api/categories";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function FeaturedCategories() {
   //const categories = [
@@ -53,25 +54,45 @@ export default function FeaturedCategories() {
       <Link href="/shop" className="font-label text-label-lg uppercase tracking-widest text-light-on-surface border-b border-light-primary pb-0.5 hover:text-olive hover:border-olive transition-colors self-start sm:self-auto">
         View All</Link>
     </div>
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-      {categories.map((category) => <Link key={category._id}
-      href={`/productCategory/${category._id}`}
-      className="group relative block aspect-[3/4] bg-light-surface-container-low overflow-hidden">
-        {category.image && <img src={category.image} alt={`${category.name} collection`} className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-350" />}
-        <div className="absolute inset-x-0 bottom-0 p-5 bg-light-surface-container-lowest/95 border-t border-light-outline-variant flex items-center justify-between">
-          <div>
-            <h3 className="font-headline text-headline-sm text-light-on-surface">
-              {category.name}
-            </h3>
-            <p className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant mt-1">
-              {category.description}
-            </p>
-            </div>
-            <span className="material-symbols-outlined text-light-on-surface text-title-md" aria-hidden="true">
-              arrow_forward
+    <div
+      role="region"
+      aria-label="Featured categories"
+      tabIndex={0}
+      className="scrollbar-hidden overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+    >
+      <div className="flex w-max items-stretch gap-gutter-lg">
+        {categories.map((category) => (
+          <Link
+            key={category._id}
+            href={`/productCategory/${category._id}`}
+            className="group relative block aspect-[3/4] w-[min(82vw,420px)] shrink-0 snap-start bg-light-surface-container-low overflow-hidden"
+          >
+            {category.image && (
+              <Image
+                src={category.image}
+                alt={`${category.name} collection`}
+                fill
+                unoptimized
+                sizes="(max-width: 768px) 82vw, 420px"
+                className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-350"
+              />
+            )}
+            <div className="absolute inset-x-0 bottom-0 p-5 bg-light-surface-container-lowest/95 border-t border-light-outline-variant flex items-center justify-between">
+              <div>
+                <h3 className="font-headline text-headline-sm text-light-on-surface">
+                  {category.name}
+                </h3>
+                <p className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant mt-1">
+                  {category.description}
+                </p>
+              </div>
+              <span className="material-symbols-outlined text-light-on-surface text-title-md" aria-hidden="true">
+                arrow_forward
               </span>
-          </div>
-        </Link>)}
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   </section>;
 }

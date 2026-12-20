@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Header from "../components/Header";
 import Hero from "../components/Hero";
 import FeaturedCategories from "../components/FeaturedCategories";
@@ -8,8 +8,9 @@ import ProductCard from "../components/ProductCard";
 import StyleAssistant from "../components/StyleAssistant";
 import Newsletter from "../components/Newsletter";
 import Footer from "../components/Footer";
-import { useEffect } from "react";
 import { getAllProducts } from "../api/product";
+
+const PRODUCTS_PAGE_SIZE = 6;
 
 //const products = [
 //    { id:"0",name: "Relaxed Linen Overshirt", price: 185, description: "Sand — 100% Belgian Linen", alt: "Relaxed Linen Overshirt in Sand", image: "https://lh3.googleusercontent.com/aida/ALJJyrAIilvL7CBJRcKrV_xt2JzD25BamCXBjiicz90C8FXq5L3x_MqLfMkr7pwNE_JE47Wg0Ys-TZW1JMEuyi4emdEm42CP8s5KkjMWF7wWKSvvnOBchGFe7wVNtx4028sYVCBUfBw4lHlFmLLuPB8rRKsrEzDkhiXLgSHxJLD7-YiNDpQuqQ4obYN4vg9zGoFSE_SXSn3pWLHyel1gZePtRAq28VuVPiSW4MStKkT6J9nSOTNtQnFMeTm0gA" },
@@ -33,37 +34,71 @@ export default function Home() {
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
+  const paginationRef = useRef(null);
+  const loadingMoreRef = useRef(false);
 
   useEffect(() => {
+    let active = true;
+
     async function fetchProducts() {
       try {
-        setLoading(true);
-
-        const results = await getAllProducts(1, 10);
-
-        console.log("API response:", results);
-
+        const results = await getAllProducts(1, PRODUCTS_PAGE_SIZE);
+        if (!results?.success || !Array.isArray(results.data)) {
+          throw new Error(results?.message || "Unable to load products.");
+        }
+        if (!active) return;
         setProducts(results.data);
         setPagination(results.pagination);
+        paginationRef.current = results.pagination;
 
       } catch (error) {
-        setError(error.message);
-        console.error(error);
+        if (active) setError(error?.message || "Unable to load products.");
 
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
-    fetchProducts();
+    void fetchProducts();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (loading) return <p>Loading products...</p>;
+  async function loadMoreProducts() {
+    const currentPagination = paginationRef.current;
+    if (!currentPagination?.hasNextPage || loadingMoreRef.current) return;
 
-  if (error) return <p>Error: {error}</p>;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    setError(null);
 
-  
+    try {
+      const nextPage = currentPagination.currentPage + 1;
+      const results = await getAllProducts(nextPage, PRODUCTS_PAGE_SIZE);
+      if (!results?.success || !Array.isArray(results.data)) {
+        throw new Error(results?.message || "Unable to load more products.");
+      }
+
+      setProducts((currentProducts) => [...currentProducts, ...results.data]);
+      setPagination(results.pagination);
+      paginationRef.current = results.pagination;
+    } catch (requestError) {
+      setError(requestError?.message || "Unable to load more products.");
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }
+
+  function handleProductsScroll(event) {
+    const container = event.currentTarget;
+    const remainingScroll = container.scrollWidth - container.scrollLeft - container.clientWidth;
+    if (remainingScroll <= 200) void loadMoreProducts();
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -72,12 +107,45 @@ export default function Home() {
         <Hero />
         <FeaturedCategories />
         <section id="new-arrivals" className="max-w-[1360px] mx-auto px-6 lg:px-10 py-section border-t border-light-outline-variant">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10"><div>
-            <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">Just Landed</span><h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">New Arrivals</h2></div><span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04 PIECES</span></div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
-            {products.map((product) => 
-            <ProductCard key={product._id} product={product} />)}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <span className="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant block mb-2">Just Landed</span>
+              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">New Arrivals</h2>
             </div>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+              {String(pagination?.totalProducts ?? products.length).padStart(2, "0")} PIECES
+            </span>
+          </div>
+          <div
+            role="region"
+            aria-label="New arrivals"
+            tabIndex={0}
+            onScroll={handleProductsScroll}
+            className="scrollbar-hidden overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+          >
+            <div className="flex w-max items-stretch gap-gutter-lg">
+              {products.map((product) => (
+                <div key={product._id} className="w-[min(78vw,300px)] shrink-0 snap-start">
+                  <ProductCard product={product} />
+                </div>
+              ))}
+              {loadingMore && (
+                <p className="flex w-[min(78vw,300px)] shrink-0 snap-start items-center justify-center font-body text-body-md text-light-on-surface-variant" role="status">
+                  Loading more products...
+                </p>
+              )}
+            </div>
+          </div>
+          {error && (
+            <p className="mt-2 border border-error px-4 py-3 text-error" role="alert">
+              {error}
+            </p>
+          )}
+          {loading && (
+            <p className="mt-2 font-body text-body-md text-light-on-surface-variant" role="status">
+              Loading products...
+            </p>
+          )}
         </section>
         <section id="our-story" className="bg-light-surface-container-low border-y border-light-outline-variant py-section lg:py-section-lg px-6"><div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-6"><span className="font-label text-label-sm uppercase tracking-widest text-olive">Philosophy</span><h2 className="font-display text-display-md-mobile lg:text-display-md text-light-on-surface text-balance">Less, but Better.</h2><p className="font-body text-body-lg text-light-on-surface-variant text-pretty">RAWAJ is built on the belief that a considered wardrobe requires fewer decisions, not more. We focus on enduring silhouettes, natural fibers, and quiet tailoring that age with character across seasons.</p></div></section>
         <StyleAssistant />
