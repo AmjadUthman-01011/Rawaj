@@ -1,8 +1,8 @@
 require("dotenv").config();
 const app = require("./app");
 const connectToDatabase = require("./config/database");
-
-const port = Number(process.env.PORT || 4000);
+const mongoose = require("mongoose");
+const { validateDeploymentConfig } = require("./config/deployment");
 
 function logStartupError(error) {
   if (error?.name === "MongooseServerSelectionError") {
@@ -18,20 +18,11 @@ function logStartupError(error) {
 }
 
 async function startServer() {
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    console.error("PORT must be an integer between 1 and 65535");
-    process.exitCode = 1;
-    return;
-  }
-
-  if (typeof process.env.JWT_SECRET !== "string" || process.env.JWT_SECRET.length < 32) {
-    console.error("JWT_SECRET must be set to a random value of at least 32 characters");
-    process.exitCode = 1;
-    return;
-  }
-
-  if (process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "true") {
-    console.error("COOKIE_SECURE must be true in production");
+  let config;
+  try {
+    config = validateDeploymentConfig();
+  } catch (error) {
+    logStartupError(error);
     process.exitCode = 1;
     return;
   }
@@ -40,10 +31,17 @@ async function startServer() {
     await connectToDatabase(process.env.MONGODB_URI);
   } catch (error) {
     logStartupError(error);
+    try {
+      await mongoose.disconnect();
+    } catch (disconnectError) {
+      logStartupError(disconnectError);
+    }
+    process.exitCode = 1;
+    return;
   }
 
-  const server = app.listen(port, () => {
-    console.log(`API server listening on port ${port}`);
+  const server = app.listen(config.port, () => {
+    console.log(`API server listening on port ${config.port}`);
   });
 
   let shuttingDown = false;
@@ -58,7 +56,7 @@ async function startServer() {
       }
 
       try {
-        await require("mongoose").disconnect();
+        await mongoose.disconnect();
       } catch (disconnectError) {
         console.error("Failed to close the MongoDB connection", disconnectError);
         process.exitCode = 1;

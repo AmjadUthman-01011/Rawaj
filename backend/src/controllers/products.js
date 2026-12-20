@@ -4,7 +4,7 @@ const slugify = require("slugify");
 const productValidator = require("../utils/validators/productValidator");
 const formatProductData = require("../utils/helper/formatProduct");
 const mongoose = require("mongoose");
-const path = require("path");
+const saveImageUpload = require("../utils/helper/saveImageUpload");
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -605,9 +605,7 @@ async function uploadProductImage(_req, res, next) {
         }
 
         // Save files and update product images      
-        const uploadPath = path.join(__dirname, `../../uploads/products/${id}/`, files.name);
-        await files.mv(uploadPath);
-        const imageUrl =  `uploads/products/${id}/${files.name}`;
+        const imageUrl = await saveImageUpload(files, `products/${id}`);
         
         // Update product images
         product.images = [...product.images, imageUrl];

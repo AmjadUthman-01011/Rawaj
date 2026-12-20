@@ -4,7 +4,7 @@ The backend API uses Node.js, Express, and MongoDB through Mongoose.
 
 ## Requirements
 
-- Node.js 20 or later
+- Node.js 22 or later
 - A MongoDB instance, local or hosted
 
 ## Setup
@@ -18,8 +18,10 @@ cp .env.example .env
 
 On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
-Set `MONGODB_URI` in `.env` to your MongoDB connection string, then start the
-development server:
+Set `MONGODB_URI` in `.env` to your MongoDB connection string and set
+`JWT_SECRET` to a random value of at least 32 characters before starting the
+server. `JWT_SECRET` is required at startup, even when authentication is not
+being used.
 
 ```sh
 npm run dev
@@ -30,8 +32,7 @@ server is running and whether the MongoDB connection is connected. Use
 `GET /api/products` to fetch active products. Use `npm start` to run without
 watch mode.
 
-Set `JWT_SECRET` to a long, random value before using authentication. Password
-reset email delivery requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and
+Password reset email delivery requires `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and
 `FRONTEND_URL`; if SMTP authentication is enabled, also set `SMTP_USER` and
 `SMTP_PASS`. See `.env.example` for the supported settings.
 
@@ -107,3 +108,57 @@ can be adjusted with `DB_SERVER_SELECTION_TIMEOUT_MS` (minimum 1000 ms).
 
 Never commit `.env`; use `.env.example` as the safe template for required
 configuration.
+
+## Production deployment
+
+Set production values in the hosting provider's environment-variable settings.
+Do not upload or copy a local `.env` file. Configure at least:
+
+- `NODE_ENV=production`
+- `MONGODB_URI` for a MongoDB replica set or sharded cluster (standalone MongoDB
+  is rejected because checkout requires transactions)
+- A randomly generated `JWT_SECRET` of at least 32 characters
+- `COOKIE_SECURE=true`
+- `FRONTEND_URL` as the exact HTTPS storefront origin, such as
+  `https://store.example.com`
+- `BASE_URL` as the HTTPS API origin, such as `https://api.example.com`
+- `COOKIE_SAME_SITE=lax` when the storefront and API share a site
+- A public Vercel Blob store connected to the backend Vercel project for admin
+  image uploads
+- `TRUST_PROXY=1` on Vercel so client IPs are interpreted correctly behind its
+  proxy
+
+Use `COOKIE_SAME_SITE=none` only when the storefront and API are on different
+sites; `COOKIE_SECURE=true` is required, and browsers may still restrict
+third-party cookies. Prefer same-site custom domains (for example,
+`store.example.com` and `api.example.com`) for reliable authentication.
+
+Configure the hosting platform's readiness/health check to request
+`/api/health` and require HTTP 200. The long-running server exits without
+listening if MongoDB cannot connect or does not support transactions. On Vercel,
+the health endpoint connects to MongoDB and returns HTTP 503 when it is
+unavailable.
+
+### Deploying the API on Vercel
+
+Create a separate Vercel project from this repository and set its **Root
+Directory** to `backend`. Vercel detects the Express app exported from
+`src/app.js`; the `main` field in `package.json` points to that serverless
+entrypoint. Keep `npm start` for local or persistent-server deployments.
+
+Connect a **public** Vercel Blob store to this backend project. Vercel's
+`BLOB_STORE_ID` and OIDC credentials (or `BLOB_READ_WRITE_TOKEN`) are used only
+by the server-side image upload helper. The API validates that Blob storage and
+`TRUST_PROXY=1` are configured before starting in Vercel production. Existing
+seed images are bundled from `public/uploads`; new product and category uploads
+are stored in Blob. Uploads through the API are limited to 4 MB to stay within
+Vercel Function request limits.
+
+Vercel serves `public/` assets through its CDN and does not serve the
+`express.static()` directory. Keep the existing images under `public/uploads`
+when adding or replacing seed assets.
+
+After deployment to staging, verify the health check, sign-in/sign-out,
+catalog images, a test checkout and its order history, and admin-only flows.
+Use staging accounts and test orders; do not run checkout smoke tests against
+production customer data.

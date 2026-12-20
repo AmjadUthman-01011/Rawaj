@@ -1,5 +1,4 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
@@ -7,8 +6,14 @@ const path = require("path");
 
 const route = require("./routes/index.js");
 const { globalLimiter } = require("./middlewares/auth/rateLimiters.js");
+const connectToDatabase = require("./config/database.js");
+const { validateDeploymentConfig } = require("./config/deployment");
 
 const app = express();
+
+if (process.env.VERCEL === "1" && process.env.NODE_ENV === "production") {
+  validateDeploymentConfig();
+}
 
 app.disable("x-powered-by");
 
@@ -29,7 +34,7 @@ app.use(
 // CORS configuration
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:3000",
+    origin: (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, ""),
     credentials: true,
     methods: [
       "GET",
@@ -57,20 +62,37 @@ app.use(
 );
 
 // Health check
-app.get("/api/health", (_req, res) => {
-  const databaseConnected =
-    mongoose.connection.readyState === 1;
-
-  return res.status(databaseConnected ? 200 : 503).json({
-    status: databaseConnected ? "ok" : "unavailable",
-    database: databaseConnected
-      ? "connected"
-      : "disconnected"
-  });
+app.get("/api/health", async (_req, res) => {
+  try {
+    await connectToDatabase(process.env.MONGODB_URI);
+    return res.status(200).json({
+      status: "ok",
+      database: "connected",
+      transactions: "supported",
+    });
+  } catch (_error) {
+    return res.status(503).json({
+      status: "unavailable",
+      database: "disconnected",
+      transactions: "unavailable",
+    });
+  }
 });
 
 // API routes
-app.use("/api", globalLimiter, route);
+app.use(
+  "/api",
+  globalLimiter,
+  async (_req, _res, next) => {
+    try {
+      await connectToDatabase(process.env.MONGODB_URI);
+      next();
+    } catch (error) {
+      next(error);
+    }
+  },
+  route
+);
 
 // Route not found
 app.use((_req, res) => {

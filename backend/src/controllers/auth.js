@@ -29,7 +29,7 @@ function cookieOptions(maxAge = SHORT_SESSION_SECONDS * 1000) {
   return {
     httpOnly: true,
     secure: process.env.COOKIE_SECURE === "true",
-    sameSite: "lax",
+    sameSite: (process.env.COOKIE_SAME_SITE || "lax").toLowerCase(),
     maxAge,
     path: "/",
   };

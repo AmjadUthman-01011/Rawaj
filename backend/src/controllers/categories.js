@@ -3,8 +3,8 @@ const Product = require("../models/product");
 const slugify = require("slugify");
 const categoryValidator = require("../utils/validators/categoryValidator");
 const mongoose = require("mongoose");
-const path = require("path");
 const formatResponse = require("../utils/helper/formatProduct");
+const saveImageUpload = require("../utils/helper/saveImageUpload");
 // Standard response structure
 function createResponse(message, data = null) {
   return {
@@ -671,9 +671,7 @@ async function uploadCategoryImage(_req, res, next) {
         }
 
         // Save files and update category image      
-        const uploadPath = path.join(__dirname, `../../uploads/categories/${id}/`, files.name);
-        await files.mv(uploadPath);
-        const imageUrl =  `uploads/categories/${id}/${files.name}`;
+        const imageUrl = await saveImageUpload(files, `categories/${id}`);
         
         // Update category image
         category.image = imageUrl;
