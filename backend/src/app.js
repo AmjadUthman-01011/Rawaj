@@ -65,12 +65,24 @@ app.use(
 app.get("/api/health", async (_req, res) => {
   try {
     await connectToDatabase(process.env.MONGODB_URI);
+
     return res.status(200).json({
       status: "ok",
       database: "connected",
       transactions: "supported",
     });
-  } catch (_error) {
+  } catch (error) {
+    const message = String(error.message).replace(
+      /(mongodb(?:\+srv)?:\/\/)[^@\s]+@/gi,
+      "$1[credentials-redacted]@"
+    );
+
+    console.error("Database health check failed:", {
+      name: error.name,
+      code: error.code,
+      message
+    });
+
     return res.status(503).json({
       status: "unavailable",
       database: "disconnected",
