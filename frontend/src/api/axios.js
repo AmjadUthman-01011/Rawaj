@@ -32,7 +32,7 @@ if (
 
 const api = axios.create({
   baseURL: apiBaseUrl.replace(/\/+$/, ""),
-  timeout: 10000,
+  timeout: 30000,
   withCredentials: true, // send the httpOnly cookie
   headers: {
     "Content-Type": "application/json",
