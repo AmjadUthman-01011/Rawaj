@@ -10,7 +10,7 @@
     "dev": "nodemon src/server.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.0",
