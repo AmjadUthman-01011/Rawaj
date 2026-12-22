@@ -2,28 +2,24 @@ require("dotenv").config();
 
 const app = require("../src/app");
 const connectToDatabase = require("../src/config/database");
-const { validateDeploymentConfig } = require("../src/config/deployment");
-
-let connectionPromise;
+const {
+  validateDeploymentConfig
+} = require("../src/config/deployment");
 
 module.exports = async (req, res) => {
   try {
     validateDeploymentConfig();
 
-    if (!connectionPromise) {
-      connectionPromise = Promise.resolve()
-        .then(() => connectToDatabase(process.env.MONGODB_URI))
-        .catch((error) => {
-          connectionPromise = null;
-          throw error;
-        });
-    }
-
-    await connectionPromise;
+    await connectToDatabase(process.env.MONGODB_URI);
 
     return app(req, res);
   } catch (error) {
-    console.error("API initialization failed:", error.name);
+    const message = String(error.message).replace(
+      /(mongodb(?:\+srv)?:\/\/)[^@\s]+@/gi,
+      "$1[credentials-redacted]@"
+    );
+
+    console.error("API initialization failed:", message);
 
     return res.status(500).json({
       message: "Internal server error"
