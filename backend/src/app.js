@@ -4,6 +4,7 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const path = require("path");
 
+const Product = require("./models/product.js")
 const route = require("./routes/index.js");
 const { globalLimiter } = require("./middlewares/auth/rateLimiters.js");
 const connectToDatabase = require("./config/database.js");
