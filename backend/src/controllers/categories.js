@@ -101,7 +101,7 @@ async function paginateCategories(req, res, filter) {
   ]);
 
   const totalPages = Math.ceil(totalCategories / limit);
-  const formatCategories = categories.map(category => formatResponse(category));
+  const formatCategories = categories.map(category => formatResponse.formatCategory(category));
 
   const results = createResponse(
     categories.length
@@ -207,7 +207,7 @@ async function getCategoryById(req, res, next) {
     if (!category) {
       return sendError(res, 404, "Category not found");
     }
-    const formatCategory = formatResponse(category);
+    const formatCategory = formatResponse.formatCategory(category);
     return res.status(200).json(
       createResponse(
         "Category retrieved successfully",
@@ -232,7 +232,7 @@ async function getCategoryBySlug(req, res, next) {
     if (!category) {
       return sendError(res, 404, "Category not found");
     }
-    const formatCategory = formatResponse(category);
+    const formatCategory = formatResponse.formatCategory(category);
     return res.status(200).json(
       createResponse(
         "Category retrieved successfully",
@@ -378,7 +378,7 @@ async function getAdminCategories(req, res, next) {
     const totalPages = Math.ceil(totalCategories / limit);
     const results = createResponse(
       categories.length ? "Categories retrieved successfully" : "No categories found",
-      categories.map(category => formatResponse(category))
+      categories.map(category => formatResponse.formatCategory(category))
     );
 
     results.pagination = {
@@ -419,7 +419,7 @@ async function getAdminCategoryById(req, res, next) {
     return res.status(200).json(
       createResponse(
         "Category retrieved successfully",
-        formatResponse(category)
+        formatResponse.formatCategory(category)
       )
     );
   } catch (error) {

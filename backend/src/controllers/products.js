@@ -60,7 +60,7 @@ async function getAllProducts(_req, res, next) {
       results.message = "No products found";
     }
 
-    const formattedProducts = products.map(formatProductData);
+    const formattedProducts = products.map(formatProductData.formatProduct);
     results.data = formattedProducts;
 
     results.pagination = {
@@ -107,7 +107,7 @@ async function getProductById(_req, res, next) {
       results.message = "Product not found";
       return res.status(404).json(results);
     }
-    const formattedProduct = formatProductData(product);
+    const formattedProduct = formatProductData.formatProduct(product);
     results.data = formattedProduct;
 
     return res.status(200).json(results);
@@ -148,7 +148,7 @@ async function getAdminProductById(_req, res, next) {
       return res.status(404).json(results);
     }
 
-    results.data = formatProductData(product);
+    results.data = formatProductData.formatProduct(product);
     return res.status(200).json(results);
   } catch (error) {
     return next(error);
@@ -231,7 +231,7 @@ async function getProductsByCategory(_req, res, next) {
     if (products.length === 0) {
       results.message = "No products found";
     }
-    const formattedProducts = products.map(formatProductData);
+    const formattedProducts = products.map(formatProductData.formatProduct);
     results.data = formattedProducts;
 
     results.pagination = {
@@ -310,7 +310,7 @@ async function searchProducts(_req, res, next) {
       results.message = "No products found";
     }
 
-    const formattedProducts = products.map(formatProductData);
+    const formattedProducts = products.map(formatProductData.formatProduct);
     results.data = formattedProducts;
 
     results.pagination = {
