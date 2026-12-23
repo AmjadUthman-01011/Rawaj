@@ -20,7 +20,7 @@ function formatProduct(product) {
                     ""
                 );
 
-                return `${baseUrl}/api/images/${pathname}`;
+                return `${baseUrl}/api/uploads/${pathname}`;
             }
 
             // Keep other external URLs unchanged
