@@ -768,4 +768,5 @@ module.exports = {
   uploadCategoryImage,
   getAdminCategories,
   getAdminCategoryById,
+  getImagecategory,
 };
