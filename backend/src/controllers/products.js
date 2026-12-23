@@ -58,7 +58,7 @@ async function getAllProducts(_req, res, next) {
     }
 
     const formattedProducts = products.map(formatProductData);
-    results.data = products;
+    results.data = formattedProducts;
 
     results.pagination = {
       currentPage: page,
@@ -105,7 +105,7 @@ async function getProductById(_req, res, next) {
       return res.status(404).json(results);
     }
     const formattedProduct = formatProductData(product);
-    results.data = product;
+    results.data = formattedProduct;
 
     return res.status(200).json(results);
 
