@@ -5,6 +5,9 @@ const productValidator = require("../utils/validators/productValidator");
 const formatProductData = require("../utils/helper/formatProduct");
 const mongoose = require("mongoose");
 const saveImageUpload = require("../utils/helper/saveImageUpload");
+const { get } = require("@vercel/blob");
+const { Readable } = require("node:stream");
+const { pipeline } = require("node:stream/promises");
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -623,6 +626,67 @@ async function uploadProductImage(_req, res, next) {
     }
 };
 
+async function getImageproduct(req, res){
+      try {
+        const { productId, filename } = req.params;
+
+        if (
+          !/^[a-f0-9]{24}$/i.test(productId) ||
+          !/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(filename)
+        ) {
+          return res.status(400).json({
+            message: "Invalid image path"
+          });
+        }
+
+        const pathname = `uploads/products/${productId}/${filename}`;
+
+        // Only serve images belonging to active products
+        const product = await Product.findOne({
+          _id: productId,
+          isActive: true
+        }).lean();
+
+        if (!product) {
+          return res.status(404).json({
+            message: "Product not found"
+          });
+        }
+
+        const result = await get(pathname, {
+          access: "private"
+        });
+
+        if (!result || result.statusCode !== 200) {
+          return res.status(404).json({
+            message: "Image not found"
+          });
+        }
+
+        res.setHeader(
+          "Content-Type",
+          result.blob.contentType
+        );
+
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "public, max-age=3600");
+
+        await pipeline(
+          Readable.fromWeb(result.stream),
+          res
+        );
+
+      } catch (error) {
+        console.error("Error retrieving Blob image:", error);
+
+        if (!res.headersSent) {
+          return res.status(500).json({
+            message: "Failed to retrieve image"
+          });
+        }
+      }
+    }
+
 module.exports = { getAllProducts, 
                     getProductById, 
                     getAdminProductById,
@@ -631,4 +695,5 @@ module.exports = { getAllProducts,
                     createProduct, 
                     updateProduct, 
                     deleteProduct,
-                    uploadProductImage };
+                    uploadProductImage,
+                  getImageproduct };

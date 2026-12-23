@@ -3,15 +3,12 @@ const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const path = require("path");
-
-const Product = require("./models/product.js")
+const uploadRoutes = require("./routes/uploads.js");
 const route = require("./routes/index.js");
 const { globalLimiter } = require("./middlewares/auth/rateLimiters.js");
 const connectToDatabase = require("./config/database.js");
 const { validateDeploymentConfig } = require("./config/deployment");
-const { get } = require("@vercel/blob");
-const { Readable } = require("node:stream");
-const { pipeline } = require("node:stream/promises");
+
 
 const app = express();
 
@@ -65,69 +62,15 @@ if (
   process.env.VERCEL === "1"
 ) {
   app.get(
-    "/uploads/products/:productId/:filename",
-    async (req, res) => {
-      try {
-        await connectToDatabase(process.env.MONGODB_URI);
-        
-        const { productId, filename } = req.params;
-
-        if (
-          !/^[a-f0-9]{24}$/i.test(productId) ||
-          !/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(filename)
-        ) {
-          return res.status(400).json({
-            message: "Invalid image path"
-          });
+    "/uploads",async (_req, _res, next) => {
+        try {
+          await connectToDatabase(process.env.MONGODB_URI);
+          next();
+        } catch (error) {
+          next(error);
         }
-
-        const pathname = `uploads/products/${productId}/${filename}`;
-
-        // Only serve images belonging to active products
-        const product = await Product.findOne({
-          _id: productId,
-          isActive: true
-        }).lean();
-
-        if (!product) {
-          return res.status(404).json({
-            message: "Product not found"
-          });
-        }
-
-        const result = await get(pathname, {
-          access: "private"
-        });
-
-        if (!result || result.statusCode !== 200) {
-          return res.status(404).json({
-            message: "Image not found"
-          });
-        }
-
-        res.setHeader(
-          "Content-Type",
-          result.blob.contentType
-        );
-
-        res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "public, max-age=3600");
-
-        await pipeline(
-          Readable.fromWeb(result.stream),
-          res
-        );
-
-      } catch (error) {
-        console.error("Error retrieving Blob image:", error);
-
-        if (!res.headersSent) {
-          return res.status(500).json({
-            message: "Failed to retrieve image"
-          });
-        }
-      }
-    }
+      },
+    uploadRoutes
   );
 } else {
   app.use(
