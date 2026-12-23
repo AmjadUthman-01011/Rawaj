@@ -10,24 +10,21 @@ function formatProduct(product) {
         if (/^https?:\/\//i.test(image)) {
             const url = new URL(image);
 
-            // Handle private Vercel Blob images
+            // Convert private Blob URL to backend URL
             if (
-                url.hostname.endsWith(".private.blob.vercel-storage.com") &&
-                url.pathname.startsWith("/products/")
+                url.hostname.endsWith(
+                    ".private.blob.vercel-storage.com"
+                ) &&
+                url.pathname.startsWith("/uploads/products/")
             ) {
-                const pathname = url.pathname.replace(
-                    /^\/products\//,
-                    ""
-                );
-
-                return `${baseUrl}/api/uploads/${pathname}`;
+                return `${baseUrl}${url.pathname}`;
             }
 
-            // Keep other external URLs unchanged
+            // Keep public and external URLs unchanged
             return image;
         }
 
-        // Handle existing local images
+        // Local development images
         return `${baseUrl}/${image.replace(/^\/+/, "")}`;
     };
 
@@ -46,4 +43,5 @@ function formatProduct(product) {
         images: (product.images || []).map(formatImageUrl)
     };
 }
+
 module.exports = formatProduct;
