@@ -68,6 +68,8 @@ if (
     "/uploads/products/:productId/:filename",
     async (req, res) => {
       try {
+        await connectToDatabase(process.env.MONGODB_URI);
+        
         const { productId, filename } = req.params;
 
         if (
