@@ -606,7 +606,7 @@ async function uploadProductImage(_req, res, next) {
 
         // Save files and update product images      
         const imageUrl = await saveImageUpload(files, `products/${id}`);
-        return imageUrl;
+        
         // Update product images
         product.images = [...product.images, imageUrl];
         await product.save();

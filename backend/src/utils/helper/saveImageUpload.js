@@ -19,7 +19,7 @@ async function saveImageUpload(file, folder) {
     }
 
     const blob = await put(storagePath, file.data, {
-      access: "public",
+      access: "private",
       addRandomSuffix: false,
       contentType: file.mimetype,
     });
