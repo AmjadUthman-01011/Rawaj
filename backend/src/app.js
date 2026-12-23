@@ -72,11 +72,6 @@ if (
       },
     uploadRoutes
   );
-} else {
-  app.use(
-    "/uploads",
-    express.static(path.join(__dirname, "../uploads"))
-  );
 }
 
 // Health check

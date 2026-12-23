@@ -696,4 +696,4 @@ module.exports = { getAllProducts,
                     updateProduct, 
                     deleteProduct,
                     uploadProductImage,
-                  getImageproduct };
+                    getImageproduct };

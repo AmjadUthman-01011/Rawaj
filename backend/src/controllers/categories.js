@@ -5,6 +5,10 @@ const categoryValidator = require("../utils/validators/categoryValidator");
 const mongoose = require("mongoose");
 const formatResponse = require("../utils/helper/formatProduct");
 const saveImageUpload = require("../utils/helper/saveImageUpload");
+const { get } = require("@vercel/blob");
+const { Readable } = require("node:stream");
+const { pipeline } = require("node:stream/promises");
+
 // Standard response structure
 function createResponse(message, data = null) {
   return {
@@ -688,6 +692,67 @@ async function uploadCategoryImage(_req, res, next) {
         return res.status(500).json(results);
     }
 };
+
+async function getImagecategory(req, res){
+      try {
+        const { categoryId, filename } = req.params;
+
+        if (
+          !/^[a-f0-9]{24}$/i.test(categoryId) ||
+          !/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(filename)
+        ) {
+          return res.status(400).json({
+            message: "Invalid image path"
+          });
+        }
+
+        const pathname = `uploads/categories/${categoryId}/${filename}`;
+
+        // Only serve images belonging to active products
+        const category = await Category.findOne({
+          _id: categoryId,
+          isActive: true
+        }).lean();
+
+        if (!category) {
+          return res.status(404).json({
+            message: "Category not found"
+          });
+        }
+
+        const result = await get(pathname, {
+          access: "private"
+        });
+
+        if (!result || result.statusCode !== 200) {
+          return res.status(404).json({
+            message: "Image not found"
+          });
+        }
+
+        res.setHeader(
+          "Content-Type",
+          result.blob.contentType
+        );
+
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "public, max-age=3600");
+
+        await pipeline(
+          Readable.fromWeb(result.stream),
+          res
+        );
+
+      } catch (error) {
+        console.error("Error retrieving Blob image:", error);
+
+        if (!res.headersSent) {
+          return res.status(500).json({
+            message: "Failed to retrieve image"
+          });
+        }
+      }
+    }
 
 module.exports = {
   getAllCategories,
