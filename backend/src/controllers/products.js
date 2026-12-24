@@ -8,6 +8,7 @@ const saveImageUpload = require("../utils/helper/saveImageUpload");
 const { get } = require("@vercel/blob");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
+const deleteUploadedImage = require("../utils/helper/deleteUploadedImage");
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -556,7 +557,7 @@ async function deleteProduct(_req, res, next) {
 
       return res.status(404).json(results);
     }
-
+    await deleteUploadedImage(`/uploads/products/${id}`);
     results.data = deletedProduct;
 
     return res.status(200).json(results);

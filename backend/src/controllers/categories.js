@@ -8,6 +8,7 @@ const saveImageUpload = require("../utils/helper/saveImageUpload");
 const { get } = require("@vercel/blob");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
+const deleteUploadedImage = require("../utils/helper/deleteUploadedImage");
 
 // Standard response structure
 function createResponse(message, data = null) {
@@ -487,9 +488,12 @@ async function createCategory(req, res, next) {
 
 // Update category
 async function updateCategory(req, res, next) {
+  let newImage = null;
+
   try {
     const { id } = req.params;
     const data = req.body?.data;
+    const image = req.files?.image || req?.files;
 
     if (!isValidId(id)) {
       return sendError(res, 400, "Invalid category ID");
@@ -542,7 +546,6 @@ async function updateCategory(req, res, next) {
 
     const optionalFields = [
       "description",
-      "image",
       "parent",
       "isFeatured",
       "isActive",
@@ -555,6 +558,12 @@ async function updateCategory(req, res, next) {
       }
     }
 
+    // Upload the new image
+    if (image) {
+      newImage = await saveImageUpload(image, `uploads/categories/${id}`);
+      updateFields.image = newImage;
+    }
+
     const updatedCategory = await Category.findByIdAndUpdate(
       id,
       { $set: updateFields },
@@ -565,7 +574,24 @@ async function updateCategory(req, res, next) {
     );
 
     if (!updatedCategory) {
+      if (newImage) {
+        await deleteUploadedImage(`uploads/categories/${id}/${newImage}`);
+      }
+
       return sendError(res, 404, "Category not found");
+    }
+
+    // The new image is now saved in the database
+    const imageReplaced = Boolean(newImage);
+    newImage = null;
+
+    // Delete the old image
+    if (imageReplaced && existingCategory.image) {
+      try {
+        await deleteUploadedImage(`uploads/categories/${id}/${existingCategory.image}`);
+      } catch (error) {
+        console.error("Failed to delete old image:", error);
+      }
     }
 
     return res.status(200).json(
@@ -575,6 +601,15 @@ async function updateCategory(req, res, next) {
       )
     );
   } catch (error) {
+    // Remove the new image if the database update failed
+    if (newImage) {
+      try {
+        await deleteUploadedImage(newImage);
+      } catch (cleanupError) {
+        console.error("Image cleanup failed:", cleanupError);
+      }
+    }
+
     return handleError(error, res, next);
   }
 }
@@ -620,6 +655,7 @@ async function deleteCategory(req, res, next) {
     if (!deletedCategory) {
       return sendError(res, 404, "Category not found");
     }
+    await deleteUploadedImage(`uploads/categories/${id}`);
 
     return res.status(200).json(
       createResponse(
@@ -675,7 +711,7 @@ async function uploadCategoryImage(_req, res, next) {
         }
 
         // Save files and update category image      
-        const imageUrl = await saveImageUpload(files, `categories/${id}`);
+        const imageUrl = await saveImageUpload(files, `uploads/categories/${id}`);
         
         // Update category image
         category.image = imageUrl;
