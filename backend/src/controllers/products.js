@@ -629,10 +629,10 @@ async function uploadProductImage(_req, res, next) {
 
 async function getImageproduct(req, res){
       try {
-        const { productId, filename } = req.params;
+        const { id, filename } = req.params;
 
         if (
-          !/^[a-f0-9]{24}$/i.test(productId) ||
+          !/^[a-f0-9]{24}$/i.test(id) ||
           !/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(filename)
         ) {
           return res.status(400).json({
@@ -640,11 +640,11 @@ async function getImageproduct(req, res){
           });
         }
 
-        const pathname = `uploads/products/${productId}/${filename}`;
+        const pathname = `uploads/products/${id}/${filename}`;
 
         // Only serve images belonging to active products
         const product = await Product.findOne({
-          _id: productId,
+          _id: id,
           isActive: true
         }).lean();
 

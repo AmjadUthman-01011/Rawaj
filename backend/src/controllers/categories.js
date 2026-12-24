@@ -731,10 +731,10 @@ async function uploadCategoryImage(_req, res, next) {
 
 async function getImagecategory(req, res){
       try {
-        const { categoryId, filename } = req.params;
+        const { id, filename } = req.params;
 
         if (
-          !/^[a-f0-9]{24}$/i.test(categoryId) ||
+          !/^[a-f0-9]{24}$/i.test(id) ||
           !/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|avif)$/i.test(filename)
         ) {
           return res.status(400).json({
@@ -742,11 +742,11 @@ async function getImagecategory(req, res){
           });
         }
 
-        const pathname = `uploads/categories/${categoryId}/${filename}`;
+        const pathname = `uploads/categories/${id}/${filename}`;
 
         // Only serve images belonging to active products
         const category = await Category.findOne({
-          _id: categoryId,
+          _id: id,
           isActive: true
         }).lean();
 

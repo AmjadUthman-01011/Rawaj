@@ -61,7 +61,7 @@ if (
   process.env.NODE_ENV === "production" ||
   process.env.VERCEL === "1"
 ) {
-  app.get(
+  app.use(
     "/uploads",async (_req, _res, next) => {
         try {
           await connectToDatabase(process.env.MONGODB_URI);
