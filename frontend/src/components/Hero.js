@@ -13,7 +13,7 @@ export default function Hero() {
                 <a href="#new-arrivals" className="inline-flex items-center justify-center bg-light-primary text-light-on-primary px-8 py-3.5 rounded-none font-label text-label-lg uppercase tracking-widest hover:bg-olive transition-colors">
                   Explore Collection</a></div></div><div className="lg:col-span-7 order-1 lg:order-2">
                     <div className="aspect-[16/10] lg:aspect-[4/3] w-full bg-light-surface-container-low overflow-hidden">
-                    <img src="https://rawaj-ee5f.vercel.app/uploads/home/homeImage.jpg" 
+                    <img src="https://rawaj-ee5f.vercel.app/uploads/home/homeImage.png" 
                     alt="Man wearing a tailored sand wool overcoat over an ivory knit turtleneck and charcoal pleated trousers" 
                     className="w-full h-full object-cover object-center" />
                     </div>
