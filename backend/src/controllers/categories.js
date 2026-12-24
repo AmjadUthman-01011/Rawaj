@@ -805,4 +805,5 @@ module.exports = {
   getAdminCategories,
   getAdminCategoryById,
   getImagecategory,
+  
 };
