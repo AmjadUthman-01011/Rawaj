@@ -39,6 +39,7 @@ async function saveImageUpload(file, folder) {
       access: "private",
       addRandomSuffix: false,
       contentType: "image/webp",
+      cacheControlMaxAge: 31536000,
     });
     return blob.url;
   }

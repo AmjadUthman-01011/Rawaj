@@ -9,6 +9,7 @@ const { globalLimiter } = require("./middlewares/auth/rateLimiters.js");
 const connectToDatabase = require("./config/database.js");
 const { validateDeploymentConfig } = require("./config/deployment");
 
+const uploadsRoot = path.join(__dirname, "../../../uploads");
 
 const app = express();
 
@@ -62,7 +63,12 @@ if (
   process.env.VERCEL === "1"
 ) {
   app.use(
-    "/uploads",async (_req, _res, next) => {
+    "/uploads",express.static(uploadsRoot, {
+        maxAge: "1y",
+        immutable: true,
+        etag: true,
+        lastModified: true,
+      }),async (_req, _res, next) => {
         try {
           await connectToDatabase(process.env.MONGODB_URI);
           next();

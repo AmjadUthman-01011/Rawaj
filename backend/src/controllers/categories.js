@@ -772,7 +772,7 @@ async function getImagecategory(req, res){
         );
 
         res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "public, max-age=3600");
+        res.setHeader("Cache-Control", "private, max-age=3600");
 
         await pipeline(
           Readable.fromWeb(result.stream),
