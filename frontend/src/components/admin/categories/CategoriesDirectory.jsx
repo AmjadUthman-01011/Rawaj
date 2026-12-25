@@ -89,6 +89,7 @@ export default function CategoriesDirectory({
                       <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden bg-light-surface-container-low">
                         {category.image ? (
                           <Image
+                            loading="lazy"
                             src={getImageUrl(category.image)}
                             alt=""
                             width={40}

@@ -69,6 +69,7 @@ export default function FeaturedCategories() {
           >
             {category.image && (
               <Image
+                loading="lazy"
                 src={category.image}
                 alt={`${category.name} collection`}
                 fill

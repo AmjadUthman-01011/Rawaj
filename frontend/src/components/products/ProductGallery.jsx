@@ -34,6 +34,7 @@ export default function ProductGallery({ product }) {
         {images.length > 0 ? images.map((image, index) => (
           <div key={`${image}-${index}`} className="relative h-full w-full shrink-0 snap-center">
             <Image
+            loading="lazy"
               src={image}
               alt={`${product.name} product view ${index + 1}`}
               fill
@@ -63,7 +64,7 @@ export default function ProductGallery({ product }) {
                   : "border-light-outline-variant hover:border-light-primary"
               }`}
             >
-              <Image src={image} alt="" fill unoptimized sizes="96px" className="object-cover object-center" />
+              <Image loading="lazy" src={image} alt="" fill unoptimized sizes="96px" className="object-cover object-center" />
             </button>
           ))}
         </div>

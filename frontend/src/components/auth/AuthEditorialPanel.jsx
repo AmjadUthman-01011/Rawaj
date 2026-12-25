@@ -7,6 +7,7 @@ export default function AuthEditorialPanel({ imageSrc, imageAlt, eyebrow, copy }
       className="hidden lg:block lg:col-span-6 relative bg-gradient-to-br from-light-surface-container-low via-sand-light to-light-surface-container overflow-hidden"
     >
       <Image
+        loading="lazy"
         src={imageSrc}
         alt={imageAlt}
         fill

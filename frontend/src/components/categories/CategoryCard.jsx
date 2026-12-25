@@ -9,6 +9,7 @@ export default function CategoryCard({ category }) {
     >
       {category.image ? (
         <img
+          loading="lazy"
           src={category.image}
           alt={`${category.name} collection`}
           className="h-full w-full object-cover object-center transition-transform duration-350 group-hover:scale-[1.03]"

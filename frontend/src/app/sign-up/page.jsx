@@ -13,7 +13,7 @@ export default function SignUpPage() {
       <AuthHeader />
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <AuthEditorialPanel
-          imageSrc="https://lh3.googleusercontent.com/aida/ALJJyrA9ukrwoURXV6qVRmLwMp-8rRgw6VkmaiqB-UpgKKnCWFcnpTZbBv0s9XslA1jbpnS4VyLvOdA7fQa0U2Wybgoflkwkg-TrrqNup_n5M19bD-_X3qdkUPsN4HKwwlY0hoJzw_eAFCvnAuLrCxQU4viN34hefCQYjMVP0gMDbyB9Nernv15aoAP1CxDfv0Ak9aH8V1BjTrbxXEZQYum0YXV7J9Oqk_2OcU8SIEWrwYEdRRNThoCKtW_6"
+          imageSrc="https://rawaj-ee5f.vercel.app/uploads/home/ModernPortraitinWarmMinimalistInterior.webp"
           imageAlt="RAWAJ structured sand wool coat editorial portrait"
           eyebrow="Private Client Membership"
           copy="Early access to seasonal capsules, saved sizing, and complimentary express delivery."

@@ -41,6 +41,7 @@ export default function ProductImagesPanel({ images, busy, onUpload }) {
             >
               <div className="relative aspect-square bg-light-surface-container-low">
                 <Image
+                  loading="lazy"
                   src={image}
                   alt={`Product image ${index + 1}`}
                   fill

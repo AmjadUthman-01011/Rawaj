@@ -6,7 +6,7 @@ export default function StyleAssistant() {
     <div className="bg-light-surface-container-lowest border border-light-outline-variant 
     grid grid-cols-1 lg:grid-cols-12 items-stretch">
       <div className="lg:col-span-6 aspect-[4/3] lg:aspect-auto bg-light-surface-container-low overflow-hidden">
-      <img src="https://lh3.googleusercontent.com/aida/ALJJyrAgFP7iHTr-vSvVHXB74FxUAYxPxnKqliKII_gbM7DydS4Hp8V80qIWIpyu6-Px6TezjLUWEY2WqBjeePQSg5pjEktNbbeNdRgfzP7TmbaNOd3AL7vPIuwHqtMI3ps0IgA8ABbb07RAQTzOk4C7mIHfOtb4OqvJOFzgeqM1mhUz_6dVIWZItwcsqyOLmZ7ZXsvEe-odeDUoInwb6JyH6Uvn0nRP6X1iDtN1oKnKU9FTqomSg9g4NATQdhhaOrGT"
+      <img loading="lazy" src="https://lh3.googleusercontent.com/aida/ALJJyrAgFP7iHTr-vSvVHXB74FxUAYxPxnKqliKII_gbM7DydS4Hp8V80qIWIpyu6-Px6TezjLUWEY2WqBjeePQSg5pjEktNbbeNdRgfzP7TmbaNOd3AL7vPIuwHqtMI3ps0IgA8ABbb07RAQTzOk4C7mIHfOtb4OqvJOFzgeqM1mhUz_6dVIWZItwcsqyOLmZ7ZXsvEe-odeDUoInwb6JyH6Uvn0nRP6X1iDtN1oKnKU9FTqomSg9g4NATQdhhaOrGT"
        alt="Curated menswear wardrobe pieces including folded linen shirt, wool trousers, and leather accessories on travertine stone" className="w-full h-full object-cover object-center" />
        </div>
        <div className="lg:col-span-6 p-8 lg:p-14 flex flex-col justify-center items-start gap-6">

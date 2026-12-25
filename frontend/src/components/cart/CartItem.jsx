@@ -18,6 +18,7 @@ export default function CartItem({ item, onRemove, onQuantityChange, disabled })
     <article className="py-6 flex gap-5 sm:gap-6 items-start">
       <div className="w-24 sm:w-28 aspect-[3/4] bg-light-surface-container-low shrink-0 overflow-hidden">
         <Image
+          loading="lazy"
           src={image}
           alt={item.product?.name || "Product"}
           width={560}

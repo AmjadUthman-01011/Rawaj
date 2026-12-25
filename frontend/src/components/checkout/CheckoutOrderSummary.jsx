@@ -32,6 +32,7 @@ export default function CheckoutOrderSummary({ items, subtotal, disabled, submit
                 height={214}
                 unoptimized
                 className="w-full h-full object-cover object-center"
+                loading="lazy"
               />
             </div>
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">

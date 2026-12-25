@@ -54,7 +54,7 @@ export default function ProductCard({ product }) {
               src={image}
               alt={`${product.name} product view`}
               className="h-full w-full object-cover object-center transition-transform duration-350 group-hover:scale-[1.03]"
-            />
+              loading="lazy"/>
           ) : (
             <div className="flex h-full w-full items-center justify-center font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant">
               Image coming soon

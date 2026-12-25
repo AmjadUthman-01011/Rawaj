@@ -67,7 +67,7 @@ function OrderItem({ item, currency }) {
       <div className="flex min-w-0 items-center gap-4">
         <div className="relative w-16 h-20 bg-light-surface-container-low shrink-0 overflow-hidden">
           {imageUrl ? (
-            <Image src={imageUrl} alt="" fill unoptimized sizes="64px" className="object-cover object-center" />
+            <Image loading="lazy" src={imageUrl} alt="" fill unoptimized sizes="64px" className="object-cover object-center" />
           ) : (
             <span className="material-symbols-outlined absolute inset-0 m-auto text-light-on-surface-variant" aria-hidden="true">
               image

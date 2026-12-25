@@ -144,7 +144,7 @@ export default function OrderInspector({
                   <div className="flex min-w-0 items-center gap-4">
                     <div className="relative flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden bg-light-surface-container-low">
                       {imageUrl ? (
-                        <Image src={imageUrl} alt="" fill unoptimized sizes="48px" className="object-cover object-center" />
+                        <Image loading="lazy" src={imageUrl} alt="" fill unoptimized sizes="48px" className="object-cover object-center" />
                       ) : (
                         <span className="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">image</span>
                       )}

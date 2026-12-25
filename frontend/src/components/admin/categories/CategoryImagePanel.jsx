@@ -33,6 +33,7 @@ export default function CategoryImagePanel({ image, busy, onUpload }) {
         <div className="max-w-sm border border-light-primary bg-light-surface p-3">
           <div className="relative aspect-[4/3] bg-light-surface-container-low">
             <Image
+              loading="lazy"
               src={image}
               alt="Category"
               fill

@@ -13,7 +13,7 @@ export default function SignInPage() {
       <AuthHeader />
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <AuthEditorialPanel
-          imageSrc="https://lh3.googleusercontent.com/aida/ALJJyrD6QwBMUbLGXeHE3wgSbFsH4HObcb312WkwWmTfEcfrBs4HkL73dwSrKBZfIEnNTLfFp1Bf3hkaAC1u6_JlWETQ850PD4aGj-og_GFEwYGaRkvhWAvjn5f82Eqt8GowuLlCQhHm0AeB031n_Rzkw4bax05Nt-Ea9E7GM91bjevgGkIeOP9xBL3mIfXtgHqPyKdXntT2Dj-s53oLmKiK_o8lWvr16ewplqEY2RL2XYIE3y6LTk2-Xjd2"
+          imageSrc="https://rawaj-ee5f.vercel.app/uploads/home/ModernBeigeOvercoatPortrait.webp"
           imageAlt="RAWAJ tailored charcoal wool blazer editorial portrait"
           eyebrow="Private Client Access"
           copy="Your tailored wardrobe, saved looks, and seasonal dispatches in one quiet space."
