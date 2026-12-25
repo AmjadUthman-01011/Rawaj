@@ -2,12 +2,29 @@ const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
 const { put } = require("@vercel/blob");
+const sharp = require("sharp");
 
 const uploadsRoot = path.join(__dirname, "../../../uploads");
 
 async function saveImageUpload(file, folder) {
-  const extension = path.extname(file.name).toLowerCase();
-  const filename = `${crypto.randomUUID()}${extension}`;
+  // Compress, resize and convert to WebP
+  const optimizedImage = await sharp(file.data, {
+    limitInputPixels: 40_000_000,
+  })
+    .rotate()
+    .resize({
+      width: 1920,
+      height: 1920,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({
+      quality: 80,
+      effort: 4,
+    })
+    .toBuffer();
+
+  const filename = `${crypto.randomUUID()}${extension}.webp`;
   const storagePath = `${folder}/${filename}`;
 
   if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
@@ -21,7 +38,7 @@ async function saveImageUpload(file, folder) {
     const blob = await put(storagePath, file.data, {
       access: "private",
       addRandomSuffix: false,
-      contentType: file.mimetype,
+      contentType: "image/webp",
     });
     return blob.url;
   }
