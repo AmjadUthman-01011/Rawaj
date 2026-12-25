@@ -24,7 +24,7 @@ async function saveImageUpload(file, folder) {
     })
     .toBuffer();
 
-  const filename = `${crypto.randomUUID()}${extension}.webp`;
+  const filename = `${crypto.randomUUID()}.webp`;
   const storagePath = `${folder}/${filename}`;
 
   if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
@@ -35,7 +35,7 @@ async function saveImageUpload(file, folder) {
       throw new Error("Connect a Vercel Blob store before uploading images");
     }
 
-    const blob = await put(storagePath, file.data, {
+    const blob = await put(storagePath, optimizedImage, {
       access: "private",
       addRandomSuffix: false,
       contentType: "image/webp",
