@@ -11,6 +11,7 @@ frontend/next-env.d.ts
 backend/node_modules/
 backend/.env
 backend/.env.*
+backend/src/scripts
 !backend/.env.example
 
 .DS_Store

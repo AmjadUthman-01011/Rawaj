@@ -61,6 +61,8 @@ const productSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
+      lowercase: true,
+      trim: true,
     },
     images: {
       type: [String],
@@ -81,6 +83,29 @@ const productSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+  }
+);
+// Active products + sorting + pagination
+productSchema.index({
+  isActive: 1,
+  _id: -1,
+});
+
+
+// Database indexes
+productSchema.index({ category: 1, isActive: 1, _id: -1 });
+
+productSchema.index(
+  {
+    name: "text",
+    description: "text",
+  },
+  {
+    weights: {
+      name: 10,
+      description: 3,
+    },
+    name: "product_search_index",
   }
 );
 

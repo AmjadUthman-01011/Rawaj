@@ -205,17 +205,12 @@ async function getProductsByCategory(_req, res, next) {
       }).select("name slug").lean();
     }
 
-    const filter = {
-      isActive: true,
-      category: categoryRecord
-        ? {
-            $in: [
-              new RegExp(`^${escapeRegex(categoryRecord.name)}$`, "i"),
-              new RegExp(`^${escapeRegex(categoryRecord.slug)}$`, "i"),
-            ],
-          }
-        : categoryRegex,
-    };
+        const filter = {
+          isActive: true,
+          category: categoryRecord
+            ? categoryRecord.slug
+            : category.toLowerCase(),
+        };
 
     const [products, totalProducts] = await Promise.all([
       Product.find(filter)
@@ -286,14 +281,9 @@ async function searchProducts(_req, res, next) {
     const filter = { isActive: true };
 
     if (typeof search === "string" && search.trim()) {
-      const keyword = search.trim()
-        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    
-      filter.$or = [
-        { name: { $regex: keyword, $options: "i" } },
-        { description: { $regex: keyword, $options: "i" } }
-      ];
-    }
+      filter.$text = {
+        $search: search.trim(),
+      };
 
     const [products, totalProducts] = await Promise.all([
       Product.find(filter)
@@ -324,7 +314,7 @@ async function searchProducts(_req, res, next) {
     };
 
     return res.status(200).json(results);
-
+  }
   } catch (error) {
     results.error = error.message;
     results.success = false;
@@ -747,3 +737,4 @@ module.exports = { getAllProducts,
                     uploadProductImage,
                     getImageproduct,
                     getHomeImage, };
+
